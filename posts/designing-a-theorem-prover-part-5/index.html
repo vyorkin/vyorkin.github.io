@@ -13,7 +13,7 @@
 
 
 <meta name="author" content="Vasiliy Yorkin">
-<meta name="description" content="I don&rsquo;t really enjoy writing parsers. Moreover, parsers and pretty-printing are not exactly related to working through Paulson&rsquo;s paper, but one way or another, I&rsquo;ll have to do it to get a working version of the theorem prover. So let&rsquo;s get started, the time has come.
+<meta name="description" content="This post continues from Part 4, where we represented terms and formulas, abstraction, and substitution. Parsing and pretty-printing sit on the periphery of Paulson&rsquo;s Designing a Theorem Prover, but a working prover needs them: we have to read formulas and print them back. So let&rsquo;s get started.
 
   Refactoring
   
@@ -26,22 +26,28 @@ Before working on lexing, parsing and pretty-printing, let&rsquo;s refactor our 
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 5">
-  <meta name="twitter:description" content="I don’t really enjoy writing parsers. Moreover, parsers and pretty-printing are not exactly related to working through Paulson’s paper, but one way or another, I’ll have to do it to get a working version of the theorem prover. So let’s get started, the time has come.
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 5">
+	<meta name="twitter:description" content="This post continues from Part 4, where we represented terms and formulas, abstraction, and substitution. Parsing and pretty-printing sit on the periphery of Paulson’s Designing a Theorem Prover, but a working prover needs them: we have to read formulas and print them back. So let’s get started.
 Refactoring Link to heading Before working on lexing, parsing and pretty-printing, let’s refactor our code to introduce more explicit types for logical connectives and quantifiers. We’ll start by defining simple sum-types for connective and quantifier:">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 5">
-  <meta property="og:description" content="I don’t really enjoy writing parsers. Moreover, parsers and pretty-printing are not exactly related to working through Paulson’s paper, but one way or another, I’ll have to do it to get a working version of the theorem prover. So let’s get started, the time has come.
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 5">
+	<meta property="og:description" content="This post continues from Part 4, where we represented terms and formulas, abstraction, and substitution. Parsing and pretty-printing sit on the periphery of Paulson’s Designing a Theorem Prover, but a working prover needs them: we have to read formulas and print them back. So let’s get started.
 Refactoring Link to heading Before working on lexing, parsing and pretty-printing, let’s refactor our code to introduce more explicit types for logical connectives and quantifiers. We’ll start by defining simple sum-types for connective and quantifier:">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-12-10T19:27:00+07:00">
-    <meta property="article:modified_time" content="2024-12-10T19:27:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-12-10T00:00:00+00:00">
+		<meta property="article:modified_time" content="2024-12-10T00:00:00+00:00">
+		<meta property="article:tag" content="Theorem-Provers">
+		<meta property="article:tag" content="Folderol">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/">
 
 
 
@@ -56,25 +62,30 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -121,7 +132,7 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -135,10 +146,16 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -150,8 +167,6 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -190,9 +205,16 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
             </span>
           </div>
           
-          
+          <div class="categories">
+  <i class="fa-solid fa-folder" aria-hidden="true"></i>
+    <a href="https://vyorkin.org/categories/formal-methods/">Formal-Methods</a></div>
+
           <div class="tags">
   <i class="fa-solid fa-tag" aria-hidden="true"></i>
+    <span class="tag">
+      <a href="https://vyorkin.org/tags/theorem-provers/">Theorem-Provers</a>
+    </span>
+      <span class="separator">•</span>
     <span class="tag">
       <a href="https://vyorkin.org/tags/folderol/">Folderol</a>
     </span></div>
@@ -202,7 +224,11 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
 
       <div class="post-content">
         
-        <p>I don&rsquo;t really enjoy writing parsers. Moreover, parsers and pretty-printing are not exactly related to working through Paulson&rsquo;s paper, but one way or another, I&rsquo;ll have to do it to get a working version of the theorem prover. So let&rsquo;s get started, the time has come.</p>
+        
+        
+          
+        
+        <p>This post continues from <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/" >Part 4</a>, where we represented terms and formulas, abstraction, and substitution. Parsing and pretty-printing sit on the periphery of Paulson&rsquo;s <a href="https://arxiv.org/abs/cs/9301110"  class="external-link" target="_blank" rel="noopener">Designing a Theorem Prover</a>, but a working prover needs them: we have to read formulas and print them back. So let&rsquo;s get started.</p>
 <h2 id="refactoring">
   Refactoring
   <a class="heading-link" href="#refactoring">
@@ -256,8 +282,8 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>We&rsquo;ll focus on smth that can parse a single formula. By the end of this section, we should have a working example of parsing formulas with quantifiers, connectives, and terms.</p>
-<p>Before we can parse the input, we need to tokenize it. The lexer is responsible for reading an input stream and converting it into a series of tokens. Here, we&rsquo;ll define various tokens that represent different elements of our formula language, such as connectives (<code>AND</code>, <code>OR</code>, etc.), quantifiers (\(\forall\), \(\exists\)), and other syntactic elements like parentheses and commas.</p>
+<p>We&rsquo;ll focus on a parser for a single formula with quantifiers, connectives, and terms.</p>
+<p>Before we can parse the input, we need to tokenize it. The lexer is responsible for reading an input stream and converting it into a series of tokens. Here, we&rsquo;ll define tokens for connectives (<code>CONJ</code>, <code>DISJ</code>, <code>IMPL</code>, <code>IFF</code>, <code>NOT</code>, written as <code>&amp;</code> / <code>∧</code>, <code>|</code> / <code>∨</code>, and so on), quantifiers (\(\forall\), \(\exists\), or <code>FORALL</code> / <code>EXISTS</code>), and punctuation such as parentheses and commas.</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* lexer.mll *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="o">{</span>
@@ -302,7 +328,17 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
 </span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="o">_</span>   <span class="o">{</span> <span class="k">raise</span> <span class="o">(</span><span class="nc">LexingError</span> <span class="o">(</span><span class="s2">&#34;Unexpected character: &#34;</span> <span class="o">^</span> <span class="nn">Lexing</span><span class="p">.</span><span class="n">lexeme</span> <span class="n">lexbuf</span><span class="o">))</span> <span class="o">}</span>
 </span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="n">eof</span> <span class="o">{</span> <span class="nc">EOF</span> <span class="o">}</span>
 </span></span></code></pre></div><p>The regular expressions match parts of the input string (e.g., digits for indices, strings for variable names), and the lexer generates corresponding tokens.</p>
-<p>Once we have the tokens, the next step is to parse them into a structured representation. Here is a simple parser that can handle formulas with quantifiers and logical connectives:</p>
+<p>Once we have the tokens, the next step is to parse them into a structured representation. Before writing the parser, it helps to have the grammar in view. A <code>formula</code> is either a quantified formula (<code>q_formula</code>) or a logical formula (<code>l_formula</code>). Quantifiers bind as far to the right as possible, and a quantifier used as an operand of a connective must be parenthesized:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">formula   ::= q_formula | l_formula
+</span></span><span class="line"><span class="cl">q_formula ::= (&#34;∀&#34; | &#34;∃&#34;) NAME &#34;.&#34; formula
+</span></span><span class="line"><span class="cl">l_formula ::= l_formula (&#34;→&#34; | &#34;∧&#34; | &#34;∨&#34; | &#34;↔&#34;) l_formula
+</span></span><span class="line"><span class="cl">            | &#34;¬&#34; l_formula
+</span></span><span class="line"><span class="cl">            | NAME &#34;(&#34; terms &#34;)&#34;
+</span></span><span class="line"><span class="cl">            | &#34;(&#34; formula &#34;)&#34;
+</span></span><span class="line"><span class="cl">terms     ::= term (&#34;,&#34; term)*
+</span></span><span class="line"><span class="cl">term      ::= NAME | &#34;?&#34; NAME | UINT | NAME &#34;(&#34; terms &#34;)&#34;
+</span></span></code></pre></div><p>Operator precedence, from lowest to highest, is <code>↔</code>, <code>→</code>, <code>∨</code>, <code>∧</code>, <code>¬</code>; the binary connectives are left-associative. Menhir declares precedence with <code>%left</code> and <code>%right</code> in that order, from lowest to highest.</p>
+<p>Here is a simple parser that can handle formulas with quantifiers and logical connectives:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* parser.mly *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="o">%</span><span class="n">token</span> <span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span>      <span class="nc">IX</span>
@@ -389,7 +425,40 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>To format formulas and terms in OCaml we&rsquo;ll using the <a href="https://ocaml.org/manual/latest/api/Format.html"  class="external-link" target="_blank" rel="noopener">Format</a> module, which provides tools for pretty-printing formatted text. The two primary functions for formatting terms are:</p>
+<p>To format formulas and terms in OCaml we&rsquo;ll use the <a href="https://ocaml.org/manual/latest/api/Format.html"  class="external-link" target="_blank" rel="noopener">Format</a> module, which provides tools for pretty-printing formatted text. The shared helpers live in a small <code>Pretty_print</code> module that later snippets use for <code>pp_comma</code> and <code>format_to_string</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* pretty_print.mli *)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">pp_comma</span> <span class="o">:</span> <span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="kt">unit</span> <span class="o">-&gt;</span> <span class="kt">unit</span>
+</span></span><span class="line"><span class="cl"><span class="c">(**
+</span></span></span><span class="line"><span class="cl"><span class="c">  Print a comma, typically used for separating elements in a list or similar structures.
+</span></span></span><span class="line"><span class="cl"><span class="c">*)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">format_to_string</span> <span class="o">:</span> <span class="o">(</span><span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="k">&#39;</span><span class="n">a</span> <span class="o">-&gt;</span> <span class="kt">unit</span><span class="o">)</span> <span class="o">-&gt;</span> <span class="k">&#39;</span><span class="n">a</span> <span class="o">-&gt;</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl"><span class="c">(**
+</span></span></span><span class="line"><span class="cl"><span class="c">  [format_to_string pp v] formats a value [v] using the provided pretty-printing function [pp],
+</span></span></span><span class="line"><span class="cl"><span class="c">  and returns the result as a string. This function handles buffer management and ensures that
+</span></span></span><span class="line"><span class="cl"><span class="c">  the formatted value is properly flushed to the string.
+</span></span></span><span class="line"><span class="cl"><span class="c">
+</span></span></span><span class="line"><span class="cl"><span class="c">  - [pp] is a pretty-printing function that takes a [Format.formatter] and a value of type [&#39;a] and prints it.
+</span></span></span><span class="line"><span class="cl"><span class="c">  - [v] is the value to be formatted.
+</span></span></span><span class="line"><span class="cl"><span class="c">
+</span></span></span><span class="line"><span class="cl"><span class="c">  Returns the string representation of the formatted value.
+</span></span></span><span class="line"><span class="cl"><span class="c">*)</span>
+</span></span></code></pre></div><p>The implementation is straightforward:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* pretty_print.ml *)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">pp_comma</span> <span class="n">ppf</span> <span class="bp">()</span> <span class="o">=</span> <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">ppf</span> <span class="s2">&#34;, &#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">format_to_string</span> <span class="n">pp</span> <span class="n">v</span> <span class="o">=</span>
+</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="k">open</span> <span class="nc">Format</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">buffer</span> <span class="o">=</span> <span class="nn">Buffer</span><span class="p">.</span><span class="n">create</span> <span class="n">16</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">fmt</span> <span class="o">=</span> <span class="n">formatter_of_buffer</span> <span class="n">buffer</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">  <span class="n">pp_open_hvbox</span> <span class="n">fmt</span> <span class="n">0</span><span class="o">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">pp</span> <span class="n">fmt</span> <span class="n">v</span><span class="o">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">pp_close_box</span> <span class="n">fmt</span> <span class="bp">()</span><span class="o">;</span>
+</span></span><span class="line"><span class="cl">  <span class="n">pp_print_flush</span> <span class="n">fmt</span> <span class="bp">()</span><span class="o">;</span>
+</span></span><span class="line"><span class="cl">  <span class="nn">Buffer</span><span class="p">.</span><span class="n">contents</span> <span class="n">buffer</span>
+</span></span></code></pre></div><p>The two primary functions for formatting terms are:</p>
 <ul>
 <li><code>pp_term</code> – Formats a term using the <code>Format.formatter</code>.</li>
 <li><code>term_to_string</code> – Converts a term to its string representation.</li>
@@ -400,7 +469,7 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">pp_term</span> <span class="o">:</span> <span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="kt">unit</span>
 </span></span><span class="line"><span class="cl"><span class="c">(**
-</span></span></span><span class="line"><span class="cl"><span class="c">  Prints the term [t] using the format output function [fmt].
+</span></span></span><span class="line"><span class="cl"><span class="c">  Prints the term [t] using the formatter [fmt].
 </span></span></span><span class="line"><span class="cl"><span class="c">
 </span></span></span><span class="line"><span class="cl"><span class="c">  @param fmt The formatter to which the formatted term is output.
 </span></span></span><span class="line"><span class="cl"><span class="c">  @param t The term to be formatted.
@@ -518,40 +587,8 @@ Refactoring Link to heading Before working on lexing, parsing and pretty-printin
 <li>If the body is a predicate (<code>Pred</code>), we print it directly using <code>pp_formula fmt body</code>.</li>
 <li>If the body is not a predicate, we wrap it in parentheses using <code>Format.fprintf fmt &quot;(%a)&quot;</code>.</li>
 </ul>
-<p>The <code>Pretty_print</code> module contains helper functions for the common formatting logic:</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* pretty_print.mli *)</span>
-</span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">pp_comma</span> <span class="o">:</span> <span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="kt">unit</span> <span class="o">-&gt;</span> <span class="kt">unit</span>
-</span></span><span class="line"><span class="cl"><span class="c">(**
-</span></span></span><span class="line"><span class="cl"><span class="c">  Print a comma, typically used for separating elements in a list or similar structures.
-</span></span></span><span class="line"><span class="cl"><span class="c">*)</span>
-</span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">format_to_string</span> <span class="o">:</span> <span class="o">(</span><span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="k">&#39;</span><span class="n">a</span> <span class="o">-&gt;</span> <span class="kt">unit</span><span class="o">)</span> <span class="o">-&gt;</span> <span class="k">&#39;</span><span class="n">a</span> <span class="o">-&gt;</span> <span class="kt">string</span>
-</span></span><span class="line"><span class="cl"><span class="c">(**
-</span></span></span><span class="line"><span class="cl"><span class="c">  [format_to_string pp v] formats a value [v] using the provided pretty-printing function [pp],
-</span></span></span><span class="line"><span class="cl"><span class="c">  and returns the result as a string. This function handles buffer management and ensures that
-</span></span></span><span class="line"><span class="cl"><span class="c">  the formatted value is properly flushed to the string.
-</span></span></span><span class="line"><span class="cl"><span class="c">
-</span></span></span><span class="line"><span class="cl"><span class="c">  - [pp] is a pretty-printing function that takes a [Format.formatter] and a value of type [&#39;a] and prints it.
-</span></span></span><span class="line"><span class="cl"><span class="c">  - [v] is the value to be formatted.
-</span></span></span><span class="line"><span class="cl"><span class="c">
-</span></span></span><span class="line"><span class="cl"><span class="c">  Returns the string representation of the formatted value.
-</span></span></span><span class="line"><span class="cl"><span class="c">*)</span>
-</span></span></code></pre></div><p>The implementation is nothing special:</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* pretty_print.ml *)</span>
-</span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">pp_comma</span> <span class="n">ppf</span> <span class="bp">()</span> <span class="o">=</span> <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">ppf</span> <span class="s2">&#34;, &#34;</span>
-</span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">format_to_string</span> <span class="n">pp</span> <span class="n">v</span> <span class="o">=</span>
-</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="k">open</span> <span class="nc">Format</span> <span class="k">in</span>
-</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">buffer</span> <span class="o">=</span> <span class="nn">Buffer</span><span class="p">.</span><span class="n">create</span> <span class="n">16</span> <span class="k">in</span>
-</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">fmt</span> <span class="o">=</span> <span class="n">formatter_of_buffer</span> <span class="n">buffer</span> <span class="k">in</span>
-</span></span><span class="line"><span class="cl">  <span class="n">pp_open_hvbox</span> <span class="n">fmt</span> <span class="n">0</span><span class="o">;</span>
-</span></span><span class="line"><span class="cl">  <span class="n">pp</span> <span class="n">fmt</span> <span class="n">v</span><span class="o">;</span>
-</span></span><span class="line"><span class="cl">  <span class="n">pp_close_box</span> <span class="n">fmt</span> <span class="bp">()</span><span class="o">;</span>
-</span></span><span class="line"><span class="cl">  <span class="n">pp_print_flush</span> <span class="n">fmt</span> <span class="bp">()</span><span class="o">;</span>
-</span></span><span class="line"><span class="cl">  <span class="nn">Buffer</span><span class="p">.</span><span class="n">contents</span> <span class="n">buffer</span>
-</span></span></code></pre></div><p>I added some inline tests, which can be found in the <a href="https://github.com/vyorkin/folderol/tree/main"  class="external-link" target="_blank" rel="noopener">repository</a>.</p>
+<p>As an example, parsing the input <code>∀x. (P(x) ∧ Q(x)) → R(x)</code> gives a quantified formula whose body is an implication. Because the body is not a predicate, the printer adds parentheses around it and returns <code>∀x.(P(x) ∧ Q(x) → R(x))</code>.</p>
+<p>I added inline tests for the lexer, parser, and printers; they live in the <a href="https://github.com/vyorkin/folderol/tree/main/test"  class="external-link" target="_blank" rel="noopener">test directory</a> of the repository.</p>
 <p>That&rsquo;s all for parsing and pretty-printing. <br />
 Now we can finally get to the fun part of Paulson&rsquo;s paper – unification!</p>
 
@@ -561,6 +598,14 @@ Now we can finally get to the fun part of Paulson&rsquo;s paper – unification!
 
       <footer>
         
+
+<section class="see-also">
+  
+    
+    
+    
+  
+</section>
 
 
         
@@ -616,11 +661,6 @@ Now we can finally get to the fun part of Paulson&rsquo;s paper – unification!
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

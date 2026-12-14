@@ -21,31 +21,35 @@
     Link to heading
   
 
-In this series, I’ll be working through the
-folderol (1990) by Lawrence
-C Paulson and
-trying to use its insights to design a theorem prover in OCaml. He calls
-the prover folderol and I will do the same. His prover follows
-automatic strategy but interactive and prints trace of its rules
-as evidence.">
+In this series, I’ll be working through Paulson’s Designing a Theorem
+Prover (arXiv:cs/9301110) and using
+its ideas to design a theorem prover in OCaml. The paper describes a small
+prover called folderol, and I will use the same name. Paulson’s original
+is written in Standard ML.">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 1">
-  <meta name="twitter:description" content="Intro Link to heading In this series, I’ll be working through the folderol (1990) by Lawrence C Paulson and trying to use its insights to design a theorem prover in OCaml. He calls the prover folderol and I will do the same. His prover follows automatic strategy but interactive and prints trace of its rules as evidence.">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 1">
+	<meta name="twitter:description" content="Intro Link to heading In this series, I’ll be working through Paulson’s Designing a Theorem Prover (arXiv:cs/9301110) and using its ideas to design a theorem prover in OCaml. The paper describes a small prover called folderol, and I will use the same name. Paulson’s original is written in Standard ML.">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 1">
-  <meta property="og:description" content="Intro Link to heading In this series, I’ll be working through the folderol (1990) by Lawrence C Paulson and trying to use its insights to design a theorem prover in OCaml. He calls the prover folderol and I will do the same. His prover follows automatic strategy but interactive and prints trace of its rules as evidence.">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-09-08T01:02:00+03:00">
-    <meta property="article:modified_time" content="2024-09-08T01:02:00+03:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 1">
+	<meta property="og:description" content="Intro Link to heading In this series, I’ll be working through Paulson’s Designing a Theorem Prover (arXiv:cs/9301110) and using its ideas to design a theorem prover in OCaml. The paper describes a small prover called folderol, and I will use the same name. Paulson’s original is written in Standard ML.">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-09-03T00:00:00+00:00">
+		<meta property="article:modified_time" content="2024-09-03T00:00:00+00:00">
+		<meta property="article:tag" content="Theorem-Provers">
+		<meta property="article:tag" content="Folderol">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/">
 
 
 
@@ -60,25 +64,30 @@ as evidence.">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -125,7 +134,7 @@ as evidence.">
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -139,10 +148,16 @@ as evidence.">
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -154,8 +169,6 @@ as evidence.">
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -188,15 +201,22 @@ as evidence.">
           <div class="date">
             <span class="posted-on">
               <i class="fa-solid fa-calendar" aria-hidden="true"></i>
-              <time datetime="September 8, 2024">
-                September 8, 2024
+              <time datetime="September 3, 2024">
+                September 3, 2024
               </time>
             </span>
           </div>
           
-          
+          <div class="categories">
+  <i class="fa-solid fa-folder" aria-hidden="true"></i>
+    <a href="https://vyorkin.org/categories/formal-methods/">Formal-Methods</a></div>
+
           <div class="tags">
   <i class="fa-solid fa-tag" aria-hidden="true"></i>
+    <span class="tag">
+      <a href="https://vyorkin.org/tags/theorem-provers/">Theorem-Provers</a>
+    </span>
+      <span class="separator">•</span>
     <span class="tag">
       <a href="https://vyorkin.org/tags/folderol/">Folderol</a>
     </span></div>
@@ -206,9 +226,17 @@ as evidence.">
 
       <div class="post-content">
         
+        
+        
+          
+        
         <style>
+.ox-hugo-table.sane-table {
+  overflow-x: auto;
+}
+
 .sane-table table {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   border-collapse: collapse;
   width: 100%;
 }
@@ -218,16 +246,18 @@ as evidence.">
 .sane-table th,
 .sane-table td {
   text-align: center !important;
-  padding: 1.6rem 0.4rem;
+  padding: 1rem 0.4rem;
   border: 0;
 }
 
-.sane-table td {
-  min-width: 280px;
-}
-
-.sane-table td:last-child {
-  width: 280px;
+@media (max-width: 640px) {
+  .sane-table table {
+    font-size: 1.2rem;
+  }
+  .sane-table th,
+  .sane-table td {
+    padding: 0.6rem 0.2rem;
+  }
 }
 </style>
 <h2 id="intro">
@@ -237,354 +267,560 @@ as evidence.">
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In this series, I’ll be working through the
-<a href="https://arxiv.org/pdf/cs/9301110"  class="external-link" target="_blank" rel="noopener">folderol</a> (1990) by <a href="https://en.wikipedia.org/wiki/Lawrence_Paulson"  class="external-link" target="_blank" rel="noopener">Lawrence
-C Paulson</a> and
-trying to use its insights to design a theorem prover in OCaml. He calls
-the prover <strong>folderol</strong> and I will do the same. His prover follows
-automatic strategy but interactive and prints trace of its rules
-as evidence.</p>
-<p>To start off, let&rsquo;s see it in action. Here is how proof might look like when using folderol:</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="n">read_goal</span> <span class="s">&#34;(P | Q) &amp; (P | R) --&gt; P | (Q &amp; R)&#34;</span><span class="p">;</span>
-</span></span><span class="line"><span class="cl"><span class="n">empty</span> <span class="o">|-</span> <span class="p">(</span><span class="n">P</span> <span class="o">|</span> <span class="n">Q</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">|</span> <span class="n">R</span><span class="p">)</span> <span class="o">--&gt;</span> <span class="n">P</span> <span class="o">|</span> <span class="n">Q</span> <span class="o">&amp;</span> <span class="n">R</span>
+<p>In this series, I’ll be working through Paulson’s <strong>Designing a Theorem
+Prover</strong> (<a href="https://arxiv.org/abs/cs/9301110"  class="external-link" target="_blank" rel="noopener">arXiv:cs/9301110</a>) and using
+its ideas to design a theorem prover in OCaml. The paper describes a small
+prover called <strong>folderol</strong>, and I will use the same name. Paulson’s original
+is written in Standard ML.</p>
+<p>Folderol works in classical first-order logic. It follows an automatic,
+goal-directed search strategy, but remains interactive, and prints a trace
+of the rules it applies as evidence of the proof. The series will follow
+the paper: first the propositional rules, then quantifiers, unification,
+and the data structures and tests behind the implementation.</p>
+<p>To start off, let’s see folderol in action. Here is a short interactive
+proof of a distributive law:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">&gt; read_goal &#34;(P | Q) &amp; (P | R) --&gt; P | (Q &amp; R)&#34;;
+</span></span><span class="line"><span class="cl">empty |- (P | Q) &amp; (P | R) --&gt; P | Q &amp; R
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">step</span><span class="p">();</span>
-</span></span><span class="line"><span class="cl"><span class="o">--&gt;:</span><span class="nf">right</span>
-</span></span><span class="line"><span class="cl"><span class="p">(</span><span class="n">P</span> <span class="o">|</span> <span class="n">Q</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">|</span> <span class="n">R</span><span class="p">)</span> <span class="o">|-</span> <span class="n">P</span> <span class="o">|</span> <span class="p">(</span><span class="n">Q</span> <span class="o">&amp;</span> <span class="n">R</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">&gt; step();
+</span></span><span class="line"><span class="cl">--&gt;:right
+</span></span><span class="line"><span class="cl">(P | Q) &amp; (P | R) |- P | (Q &amp; R)
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">step</span><span class="p">();</span>
-</span></span><span class="line"><span class="cl"><span class="o">|:</span><span class="nf">right</span>
-</span></span><span class="line"><span class="cl"><span class="p">(</span><span class="n">P</span> <span class="o">|</span> <span class="n">Q</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">P</span> <span class="o">|</span> <span class="n">R</span><span class="p">)</span> <span class="o">|-</span> <span class="n">Q</span> <span class="o">&amp;</span> <span class="n">R</span><span class="p">,</span> <span class="n">P</span>
+</span></span><span class="line"><span class="cl">&gt; step();
+</span></span><span class="line"><span class="cl">|:right
+</span></span><span class="line"><span class="cl">(P | Q) &amp; (P | R) |- Q &amp; R, P
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">step</span><span class="p">();</span>
-</span></span><span class="line"><span class="cl"><span class="o">&amp;:</span><span class="n">left</span>
-</span></span><span class="line"><span class="cl"><span class="n">P</span> <span class="o">|</span> <span class="n">R</span><span class="p">,</span> <span class="n">P</span> <span class="o">|</span> <span class="n">Q</span> <span class="o">|-</span> <span class="n">Q</span> <span class="o">&amp;</span> <span class="n">R</span><span class="p">,</span> <span class="n">P</span>
+</span></span><span class="line"><span class="cl">&gt; step();
+</span></span><span class="line"><span class="cl">&amp;:left
+</span></span><span class="line"><span class="cl">P | R, P | Q |- Q &amp; R, P
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">step</span><span class="p">();</span>
-</span></span><span class="line"><span class="cl"><span class="o">|:</span><span class="n">left</span>
-</span></span><span class="line"><span class="cl"><span class="n">P</span> <span class="n">P</span> <span class="o">|</span> <span class="n">Q</span><span class="p">,</span> <span class="n">R</span> <span class="o">|-</span> <span class="n">Q</span> <span class="o">&amp;</span> <span class="n">R</span><span class="p">,</span> <span class="n">P</span>
+</span></span><span class="line"><span class="cl">&gt; step();
+</span></span><span class="line"><span class="cl">|:left
+</span></span><span class="line"><span class="cl">P | Q, R |- Q &amp; R, P
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">step</span><span class="p">();</span>
-</span></span><span class="line"><span class="cl"><span class="o">|:</span><span class="n">left</span>
-</span></span><span class="line"><span class="cl"><span class="n">P</span> <span class="n">Q</span><span class="p">,</span> <span class="n">R</span> <span class="o">|-</span> <span class="n">Q</span> <span class="o">&amp;</span> <span class="n">R</span><span class="p">,</span> <span class="n">P</span>
+</span></span><span class="line"><span class="cl">&gt; step();
+</span></span><span class="line"><span class="cl">|:left
+</span></span><span class="line"><span class="cl">Q, R |- Q &amp; R, P
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">step</span><span class="p">();</span>
-</span></span><span class="line"><span class="cl"><span class="o">&amp;:</span><span class="n">right</span>
-</span></span><span class="line"><span class="cl"><span class="n">Q</span> <span class="n">R</span>
-</span></span><span class="line"><span class="cl"><span class="n">No</span> <span class="n">more</span> <span class="nl">goals</span><span class="p">:</span> <span class="n">proof</span> <span class="n">finished</span>
-</span></span></code></pre></div><p>Looks cool, right? So let&rsquo;s go – it&rsquo;s going to be a long journey ahead!</p>
-<h2 id="automated-theorem-proving">
-  Automated Theorem Proving
-  <a class="heading-link" href="#automated-theorem-proving">
+</span></span><span class="line"><span class="cl">&gt; step();
+</span></span><span class="line"><span class="cl">&amp;:right
+</span></span><span class="line"><span class="cl">Q
+</span></span><span class="line"><span class="cl">R
+</span></span><span class="line"><span class="cl">No more goals: proof finished
+</span></span></code></pre></div><p>The last two lines record branches that close immediately: folderol prints
+the formula that makes each branch a basic sequent next to the rule name.
+We will walk through this trace step by step once the rules are introduced.</p>
+<p>That trace is the whole point of this series: a small set of rules, applied
+backwards, with every step made visible. So let’s begin with the theory we
+need.</p>
+<h2 id="proof-assistants-vs-automated-theorem-provers">
+  Proof Assistants vs Automated Theorem Provers
+  <a class="heading-link" href="#proof-assistants-vs-automated-theorem-provers">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>When we think about theorem provers, we need to distinguish
-between two key concepts:</p>
+<p>When we think about theorem provers, we need to distinguish between two key
+concepts:</p>
 <ol>
 <li><strong>Proof Assistant</strong> / <strong>Interactive Theorem Prover</strong>
-(<a href="https://en.wikipedia.org/wiki/Proof_assistant"  class="external-link" target="_blank" rel="noopener">wiki</a>) –
-These systems assists with the development of formal proofs
-by human-machine collaboration. Usually in the form of
-keeping track of what you need to prove and what you have
-proved. <br />
+(<a href="https://en.wikipedia.org/wiki/Proof_assistant"  class="external-link" target="_blank" rel="noopener">wiki</a>) — a system that
+assists with the development of formal proofs by human-machine
+collaboration. Usually it keeps track of what you need to prove and what
+you have already proved.
 For example:
-<a href="https://en.wikipedia.org/wiki/Coq_%28software%29"  class="external-link" target="_blank" rel="noopener">Coq</a>,
+<a href="https://en.wikipedia.org/wiki/Coq_%28software%29"  class="external-link" target="_blank" rel="noopener">Coq (now Rocq)</a>,
 <a href="https://en.wikipedia.org/wiki/Lean_%28proof_assistant%29"  class="external-link" target="_blank" rel="noopener">Lean</a>,
 <a href="https://en.wikipedia.org/wiki/Isabelle_%28proof_assistant%29"  class="external-link" target="_blank" rel="noopener">Isabelle</a>,
-<a href="https://en.wikipedia.org/wiki/Agda_%28programming_language%29"  class="external-link" target="_blank" rel="noopener">Agda</a>
-(?),
-<a href="https://en.wikipedia.org/wiki/F*_%28programming_language%29"  class="external-link" target="_blank" rel="noopener">F*</a>
-(?).</li>
-<li><strong>Automated Theorem Prover</strong> – Uses AI (or other similar,
-relatively opaque algorithms) to come up with the steps to
-the proof.</li>
+<a href="https://en.wikipedia.org/wiki/Agda_%28programming_language%29"  class="external-link" target="_blank" rel="noopener">Agda</a>,
+<a href="https://en.wikipedia.org/wiki/F*_%28programming_language%29"  class="external-link" target="_blank" rel="noopener">F*</a>.</li>
+<li><strong>Automated Theorem Prover</strong> — a program that searches for a proof
+automatically, using algorithms such as resolution, tableau methods,
+saturation, or SAT/SMT solvers. The user supplies the conjecture, not
+the intermediate steps.</li>
 </ol>
-<blockquote class="quote2 quote2-note no-quote">There is no practical automatic proof procedure, even for most
-complete theories. Even if there were, interaction with the
-machine would still be necessary for exploring mathematics.
+<blockquote class="quote2 quote2-note no-quote"><p>“There is no practical automatic proof procedure, even for most complete
+theories. Even if there were, interaction with the machine would still be
+necessary for exploring mathematics.”</p>
+<p>— Lawrence C. Paulson, <strong>Designing a Theorem Prover</strong> (1990)</p>
 </blockquote>
 
-<h2 id="framework">
-  Framework
-  <a class="heading-link" href="#framework">
+<p>First-order logic is undecidable, and even for theories that are decidable
+in principle, automatic decision procedures are often too expensive to be
+practical. That is why interactive theorem provers remain essential for
+real mathematical developments.</p>
+<h2 id="logical-framework-sequent-calculus">
+  Logical Framework: Sequent Calculus
+  <a class="heading-link" href="#logical-framework-sequent-calculus">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<blockquote class="quote2 quote2-question no-quote">A <strong>formal system</strong> is a framework for deriving theorems from axioms using specific rules.
+<blockquote class="quote2 quote2-note no-quote">A <strong>formal system</strong> is a framework for deriving theorems from axioms using
+specific inference rules.
 </blockquote>
 
-<p>Paulson&rsquo;s work relies on <a href="https://en.wikipedia.org/wiki/First-order_logic"  class="external-link" target="_blank" rel="noopener">First-Order
-Logic</a>
-(<a href="https://ru.wikipedia.org/wiki/%D0%9B%D0%BE%D0%B3%D0%B8%D0%BA%D0%B0_%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BF%D0%BE%D1%80%D1%8F%D0%B4%D0%BA%D0%B0"  class="external-link" target="_blank" rel="noopener">ru</a>)
-and uses Gentzen&rsquo;s <a href="https://en.wikipedia.org/wiki/Sequent_calculus"  class="external-link" target="_blank" rel="noopener">Sequent
-Calculus</a>
-(<a href="https://ru.wikipedia.org/wiki/%D0%98%D1%81%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D1%81%D0%B5%D0%BA%D0%B2%D0%B5%D0%BD%D1%86%D0%B8%D0%B9#%D0%9A%D0%BB%D0%B0%D1%81%D1%81%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5_%D0%B3%D0%B5%D0%BD%D1%86%D0%B5%D0%BD%D0%BE%D0%B2%D1%81%D0%BA%D0%BE%D0%B5_%D0%B8%D1%81%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D1%81%D0%B5%D0%BA%D0%B2%D0%B5%D0%BD%D1%86%D0%B8%D0%B9"  class="external-link" target="_blank" rel="noopener">ru</a>)
-(LK) formal system. I don&rsquo;t know anything about this shit, so
-let&rsquo;s begin by familiarizing ourselves with Sequent Calculus.</p>
-<h3 id="gentzen-s-sequent-calculus--lk">
-  Gentzen&rsquo;s Sequent Calculus (LK)
-  <a class="heading-link" href="#gentzen-s-sequent-calculus--lk">
-    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
-    <span class="sr-only">Link to heading</span>
-  </a>
-</h3>
-<p>There are two main <em>styles</em> of <strong>proof calculus</strong> for expressing line-by-line logical arguments:</p>
-<p><strong>Hilbert Style</strong></p>
-<ul>
-<li>Uses unconditional tautology</li>
-<li>Rich axiom set</li>
-<li>Minimum number of inference rules</li>
-</ul>
-<p>Hilbert systems are known for their elegance but can be less intuitive due to the extensive use of axioms.</p>
-<p><strong>Gentzen Style</strong></p>
-<ul>
-<li>Uses conditional tautology (more on that below)</li>
-<li>Rich inference rules, minimum number of axioms</li>
-<li>Represents proofs as derivation trees</li>
-<li>Preferred for proof theory research</li>
-</ul>
-<blockquote class="quote2 quote2-question no-quote">A <strong>proof calculus</strong> is like a blueprint for formal reasoning. It
-defines a general way to structure inferences, and by customizing its rules, you can create specific formal systems.
+<blockquote class="quote2 quote2-note no-quote">A <strong>proof calculus</strong> defines the general form of inferences. For example,
+Hilbert-style systems use formulas and a small set of inference rules,
+while Gentzen-style systems work with sequents and rules that introduce a
+connective on the left or on the right of a sequent.
 </blockquote>
 
-<p>In sequent calculus, the focus shifts from proving absolute truths to demonstrating how one statement leads to another. This method centers on the logical flow from assumptions to conclusions.</p>
-<p>As I mentioned above in sequent calculus every line of proof is a <strong>conditional
-tautology</strong> or a <strong>sequent</strong>. <br />
-Yeah, there are 2 types of tautologies:</p>
-<ol>
-<li>
-<p><strong>Unconditional tautology</strong> – A statement that is true in all possible
-cases, regardless of the values of its variables:</p>
-<ul>
-<li>\(A \lor \neg A\) (law of excluded middle)</li>
-<li>\(A \rightarrow A\) (self-implication)</li>
-</ul>
-<p>Both of these tautologies are true <em>without any assumptions</em>. <br />
-So they can be written as \(\vdash A \lor \neg A\) and \(\vdash A \rightarrow A\) respectively.</p>
-</li>
-<li>
-<p><strong>Conditional tautology</strong> (aka <strong>Sequent</strong>) – A statement of the form &ldquo;If
-(certain assumptions), then (a certain conclusion)&rdquo;. We write
-these conditions as \(\Gamma \vdash \Delta\) (&quot;\(\Delta\) is derivable from \(\Gamma\)&quot;), where</p>
-<ul>
-<li>\(\vdash\) –
-<a href="https://en.wikipedia.org/wiki/Turnstile_%28symbol%29"  class="external-link" target="_blank" rel="noopener">Turnstyle</a>
-– \(P \vdash Q\) Means &ldquo;\(Q\) is provable from assumption \(P\)&rdquo;.</li>
-<li>\(\Gamma\) – Set of assumptions (premises) \(\displaystyle {A_{1},\ldots ,A_n}\) – &ldquo;Ancedent&rdquo;.</li>
-<li>\(\Delta\) – Conclusion \({B_{1},\ldots ,B_{k},}\) – &ldquo;Succedent&rdquo; or Consequent.</li>
-</ul>
-<p>Both \(\Gamma\) and \(\Delta\) are <em>unordered lists</em> of formulae.</p>
-<p>\(\Gamma \vdash \Delta\) is equivalent to \(\displaystyle {A_{1},\ldots ,A_{n}\vdash B_{1},\ldots,B_{k}}\) or \({\displaystyle \vdash (A_{1}\land \cdots \land A_{n})\rightarrow (B_{1}\lor \cdots \lor B_{k})}\) <br />
-(Whenever <span class="underline">every</span> \({A_i}\) is true, <span class="underline">at least one</span> \(B_i\) will also be true).</p>
-<p>If it&rsquo;s still not clear, here&rsquo;s a simple example of a sequent: \(A, B \vdash A \land B\).</p>
-</li>
-</ol>
-<p>So again, our Gentzen-style formal system deals with &ldquo;sequents&rdquo; of the form \(\Gamma \vdash \Delta\). <br /></p>
-<ol>
-<li>\(\Gamma \vdash \Delta\) is <em>true</em> – If <em>every</em> formula in \(\Gamma\) is <em>true</em> then <em>some</em> formula in \(\Delta\) is <em>true</em>: \({\displaystyle \vdash (A_{1}\land \cdots \land A_{n})\rightarrow (B_{1}\lor \cdots \lor B_{k})}\).</li>
-<li>In terms of refutation: \(\Gamma \vdash \Delta\) is <em>false</em> – if <em>all</em> formulas in \(\Gamma\) are <em>true</em> then <em>every</em> formula in \(\Delta\) is <em>false</em>.</li>
-</ol>
-<p>If conditions $1.$ and $2.$ are <em>contradictory</em> then the sequent
-\(\Gamma \vdash \Delta\) is <em>true</em>. <br />
-\(A \vdash A\) <em>basic</em> sequent is trivially <em>true</em>.</p>
-<h3 id="rules-of-inference">
-  Rules of inference
-  <a class="heading-link" href="#rules-of-inference">
+<p>Paulson’s work relies on <a href="https://en.wikipedia.org/wiki/First-order_logic"  class="external-link" target="_blank" rel="noopener">First-Order
+Logic</a> (<a href="https://ru.wikipedia.org/wiki/%D0%9B%D0%BE%D0%B3%D0%B8%D0%BA%D0%B0_%D0%BF%D0%B5%D1%80%D0%B2%D0%BE%D0%B3%D0%BE_%D0%BF%D0%BE%D1%80%D1%8F%D0%B4%D0%BA%D0%B0"  class="external-link" target="_blank" rel="noopener">ru</a>) and uses Gentzen’s
+<a href="https://en.wikipedia.org/wiki/Sequent_calculus"  class="external-link" target="_blank" rel="noopener">Sequent Calculus</a>
+(<a href="https://ru.wikipedia.org/wiki/%D0%98%D1%81%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D1%81%D0%B5%D0%BA%D0%B2%D0%B5%D0%BD%D1%86%D0%B8%D0%B9#%D0%9A%D0%BB%D0%B0%D1%81%D1%81%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5_%D0%B3%D0%B5%D0%BD%D1%86%D0%B5%D0%BD%D0%BE%D0%B2%D1%81%D0%BA%D0%BE%D0%B5_%D0%B8%D1%81%D1%87%D0%B8%D1%81%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D1%81%D0%B5%D0%BA%D0%B2%D0%B5%D0%BD%D1%86%D0%B8%D0%B9"  class="external-link" target="_blank" rel="noopener">ru</a>).
+I hadn’t worked with sequent calculus before, so let’s start with the
+basics.</p>
+<h3 id="hilbert-style-vs-gentzen-style">
+  Hilbert style vs Gentzen style
+  <a class="heading-link" href="#hilbert-style-vs-gentzen-style">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<p>In sequent form rules of inference are written as:</p>
-<p>\(\displaystyle \frac{S_1}{T}\) and \(\displaystyle \frac{S_1 \quad S_2}{T}\)</p>
-<p>They are interpreted as statements about deriving the lower
-sequent \(T\) from the upper sequents \(S_1, S_2\). <br />
-A proof is written in a tree-like form from top to bottom:</p>
-<p>\(\displaystyle \cfrac {\cfrac {S_{1} ; S_{2}}{T_{1}} \quad \cfrac {S_{3}}{T_{2}}}{U}\)</p>
-<p>Each line represents a direct inference — the transition from the upper sequents to the lower one according to one of the accepted rules of inference in the system.</p>
-<p>Two most popular types of sequent calculus are Gentzen-style
-systems <strong>LK</strong> and <strong>LJ</strong>. We&rsquo;re interested in LK.</p>
-<h3 id="lk">
-  LK
-  <a class="heading-link" href="#lk">
+<p>There are two main styles of proof calculus for expressing line-by-line
+logical arguments:</p>
+<ul>
+<li><strong>Hilbert style</strong> — axioms are formulas (or schemes of formulas), and a
+small number of inference rules (usually just modus ponens) derives new
+formulas. Hilbert systems are compact, but they give little guidance for
+finding a proof.</li>
+<li><strong>Gentzen style</strong> — proofs manipulate sequents, and each connective has
+rules for introducing it on the left or on the right. Proofs are usually
+drawn as derivation trees. This style is preferred in proof theory and
+is a natural fit for automated proof search.</li>
+</ul>
+<blockquote class="quote2 quote2-info no-quote"><strong>Notation.</strong> Here and below, \(\Gamma, \Delta, \Theta, \Lambda\) denote
+finite sets (or multisets) of formulas; \(A, B\) denote formulas; \(t\)
+denotes a term; \(x, y\) denote bound variables; \(a, b\) denote fresh
+parameters. The symbol \(\vdash\) denotes syntactic derivability, while
+\(\models\) denotes semantic validity.
+</blockquote>
+
+<h3 id="sequents-and-validity">
+  Sequents and validity
+  <a class="heading-link" href="#sequents-and-validity">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h3>
-<p>LK system has 1 axiom and a rich set of inference rules.</p>
+<p>In sequent calculus, the focus shifts from proving absolute truths to
+demonstrating how one statement leads to another. Every line of a proof is
+a <strong>sequent</strong>:</p>
+<p>\[
+A_1, \ldots, A_n \vdash B_1, \ldots, B_k
+\]</p>
+<p>The left part \(\Gamma = A_1, \ldots, A_n\) is called the <strong>antecedent</strong>
+(assumptions), and the right part \(\Delta = B_1, \ldots, B_k\) is called
+the <strong>succedent</strong> (consequent). Both are unordered sets of formulas: we can
+ignore the order of formulas, which is why we will not need exchange rules
+later.</p>
+<p>A sequent \(\Gamma \vdash \Delta\) is <strong>valid</strong> if, whenever every formula in
+\(\Gamma\) is true, at least one formula in \(\Delta\) is true. Semantically,
+this is the same as the formula</p>
+<p>\[
+\models (A_1 \land \cdots \land A_n) \rightarrow (B_1 \lor \cdots \lor B_k),
+\]</p>
+<p>where the empty conjunction is true and the empty disjunction is false.
+For LK, soundness and completeness mean that this semantic condition
+coincides with syntactic derivability \(\Gamma \vdash \Delta\).</p>
+<p>You may prefer to think in terms of refutation: a sequent
+\(\Gamma \vdash \Delta\) is <strong>invalid</strong> if there exists a valuation under
+which every formula in \(\Gamma\) is true and every formula in \(\Delta\)
+is false. A sequent is valid exactly when no such counterexample exists.</p>
+<p>A trivial example is the <strong>basic sequent</strong> \(A \vdash A\). More generally, a
+goal is trivially true if some formula \(A\) occurs on both sides:
+\(A \in \Gamma \cap \Delta\). For example \(A, B \vdash A \land B\) is
+valid, while \(A \lor B \vdash A\) is not: take \(B\) true and \(A\)
+false.</p>
+<h3 id="rules-of-inference-and-derivation-trees">
+  Rules of inference and derivation trees
+  <a class="heading-link" href="#rules-of-inference-and-derivation-trees">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h3>
+<p>In sequent form, a rule of inference is written as</p>
+<p>\[
+\displaystyle \frac{S_1}{T}
+\qquad\text{or}\qquad
+\displaystyle \frac{S_1 \quad S_2}{T}
+\]</p>
+<p>and is read as “from the upper sequents \(S_1, S_2\), derive the lower
+sequent \(T\).” A proof is a tree written from top to bottom:</p>
+<p>\[
+\displaystyle \cfrac{\cfrac{S_1 \quad S_2}{T_1} \quad \cfrac{S_3}{T_2}}{U}
+\]</p>
+<p>Each line represents a direct inference — the transition from the upper
+sequents to the lower one according to one of the accepted rules of the
+system. In <strong>backward reasoning</strong> we read derivation trees from bottom to
+top: we start with the goal and replace it by the premises of a rule. I
+wrote a quick explanation of
+<a href="https://vyorkin.org/posts/forwards-reasoning-vs-backwards-reasoning" >forwards reasoning
+versus backwards reasoning</a>.</p>
+<blockquote class="quote2 quote2-info no-quote">In backwards reasoning we read derivation trees from bottom to top
+\(\displaystyle \uparrow\)
+</blockquote>
+
+<p>The two most familiar Gentzen systems are <strong>LK</strong> (classical logic) and <strong>LJ</strong>
+(intuitionistic logic). We are interested in LK.</p>
+<h2 id="lk-axioms-structural-rules-and-cut">
+  LK: Axioms, Structural Rules, and Cut
+  <a class="heading-link" href="#lk-axioms-structural-rules-and-cut">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>LK has one axiom and a rich set of inference rules. The axiom is the
+basic sequent</p>
+<p>\[
+A \vdash A.
+\]</p>
+<h3 id="structural-inference-rules">
+  Structural inference rules
+  <a class="heading-link" href="#structural-inference-rules">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h3>
+<p>Structural rules do not mention any connective. They describe how formulas
+may be added, removed, duplicated, or reordered:</p>
+<ul>
+<li><strong>Weakening (thinning)</strong> adds a formula to one side:
+\[
+\displaystyle \frac{\Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \;(\text{WL})
+\qquad
+\displaystyle \frac{\Gamma \vdash \Delta}{\Gamma \vdash \Delta, A} \;(\text{WR})
+\]</li>
+<li><strong>Contraction</strong> merges two copies of the same formula:
+\[
+\displaystyle \frac{A, A, \Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \;(\text{CL})
+\qquad
+\displaystyle \frac{\Gamma \vdash \Delta, A, A}{\Gamma \vdash \Delta, A} \;(\text{CR})
+\]</li>
+<li><strong>Exchange (permutation)</strong> swaps adjacent formulas:
+\[
+\displaystyle \frac{\Gamma, A, B, \Theta \vdash \Delta}{\Gamma, B, A, \Theta \vdash \Delta} \;(\text{PL})
+\qquad
+\displaystyle \frac{\Gamma \vdash \Delta, A, B, \Lambda}{\Gamma \vdash \Delta, B, A, \Lambda} \;(\text{PR})
+\]</li>
+<li><strong>Cut</strong> removes an intermediate formula \(A\):
+\[
+\displaystyle \frac{\Gamma \vdash \Delta, A \quad A, \Theta \vdash \Lambda}{\Gamma, \Theta \vdash \Delta, \Lambda} \;(\text{C})
+\]</li>
+</ul>
+<p>Structural rules, namely exchange, thinning, and contraction, make
+sequents behave like a consequence relation. In backward proof, the
+thinning rules <strong>delete</strong> a formula from the goal. Since a formula should
+not be deleted unless it is known to be redundant, folderol postpones all
+deletions. A goal is trivially true when the same formula \(A\) occurs on
+both sides, that is \(A \in \Gamma \cap \Delta\). Accepting these as basic
+sequents makes thinning rules unnecessary: the other formulas can simply
+be ignored.</p>
+<p>We also do not need exchange rules. They matter only if sequents are
+represented as ordered lists; folderol treats the two sides as unordered
+sets and ignores the order of formulas.</p>
+<p>The cut rule is admissible in LK: the cut-elimination theorem says that
+any proof using cut can be transformed into a proof without it. In
+backward proof search cut is therefore unnecessary, and folderol does not
+use it.</p>
+<h3 id="logical-inference-rules">
+  Logical inference rules
+  <a class="heading-link" href="#logical-inference-rules">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h3>
+<p>In backward proof, each logical rule breaks down a non-atomic formula in
+the conclusion. If a rule has one premise it does not branch; if it has
+two premises it splits the goal into two subgoals. Following Paulson, we
+write rules in a simplified form that shows only the formulas that
+change — the surrounding contexts \(\Gamma, \Delta\) are left implicit.</p>
+<div class="ox-hugo-table sane-table">
+<table>
+	<thead>
+			<tr>
+					<th>Rule L</th>
+					<th>Rule R</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>\(\displaystyle \cfrac{A, B \vdash}{A \land B \vdash}\quad(\land L)\)</td>
+					<td>\(\displaystyle \cfrac{\vdash A \qquad \vdash B}{\vdash A \land B}\quad(\land R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{A \vdash \qquad B \vdash}{A \lor B \vdash}\quad(\lor L)\)</td>
+					<td>\(\displaystyle \cfrac{\vdash A, B}{\vdash A \lor B}\quad(\lor R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\vdash A \qquad B \vdash}{A \rightarrow B \vdash}\quad(\rightarrow L)\)</td>
+					<td>\(\displaystyle \cfrac{A \vdash B}{\vdash A \rightarrow B}\quad(\rightarrow R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\vdash A}{\lnot A \vdash}\quad(\lnot L)\)</td>
+					<td>\(\displaystyle \cfrac{A \vdash}{\vdash \lnot A}\quad(\lnot R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\forall x. A, A[t/x] \vdash}{\forall x. A \vdash}\quad(\forall L)\)</td>
+					<td>\(\displaystyle \cfrac{\vdash A[a/x]}{\vdash \forall x. A}\quad(\forall R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{A[a/x] \vdash}{\exists x. A \vdash}\quad(\exists L)\)</td>
+					<td>\(\displaystyle \cfrac{\vdash \exists x. A, A[t/x]}{\vdash \exists x. A}\quad(\exists R)\)</td>
+			</tr>
+	</tbody>
+</table>
+</div>
+<p>In the quantifier rules, \(t\) is an arbitrary term, and \(a\) is a fresh
+parameter. The side condition is essential for \(\forall R\) and
+\(\exists L\): the parameter \(a\) must not occur in the conclusion
+(equivalently, \(a\) must not be free in \(\Gamma\) or \(\Delta\)). It
+ensures that the proof works for an arbitrary value of \(x\), not for
+some specific term.</p>
+<p>For \(\land L\) and \(\lor R\), the simplified rules above keep both
+subformulas in the premise and never branch. If a prover prefers to split
+immediately, it can use the two derived branching versions
+\(\land L_1, \land L_2\) and \(\lor R_1, \lor R_2\) instead; they follow
+from the rules above plus weakening.</p>
+<details>
+<summary>Full LK reference: axiom, structural rules, cut, and logical rules</summary>
+<div class="details">
 <p><strong>Axiom</strong></p>
-<p>\(A \rightarrow A\)</p>
-<p><strong>Structural inference rules</strong></p>
-<p>Let&rsquo;s start with a quick review of the structural inference rules:</p>
+<p>\[
+A \vdash A
+\]</p>
+<p><strong>Structural rules</strong></p>
 <div class="ox-hugo-table sane-table">
 <table>
-  <thead>
-      <tr>
-          <th>Rule L</th>
-          <th>Rule R</th>
-          <th>Name</th>
-      </tr>
-  </thead>
-  <tbody>
-      <tr>
-          <td>\(\displaystyle \frac{\Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \, (\text{WL})\)</td>
-          <td>\(\displaystyle \frac{\Gamma \vdash \Delta}{\Gamma \vdash \Delta, A} \, (\text{WR})\)</td>
-          <td>Weakening (Thinning)</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \frac{A, A, \Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \, (\text{CL})\)</td>
-          <td>\(\displaystyle \frac{\Gamma \vdash \Delta, A, A}{\Gamma \vdash \Delta, A} \, (\text{CR})\)</td>
-          <td>Contraction</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \frac{\Gamma, A, B, \Theta \vdash \Delta}{\Gamma, B, A, \Theta \vdash \Delta} \, (\text{PL})\)</td>
-          <td>\(\displaystyle \frac{\Gamma \vdash \Delta, A, B, \Lambda}{\Gamma \vdash \Delta, B, A, \Lambda} \, (\text{PR})\)</td>
-          <td>Exchange (Permutation)</td>
-      </tr>
-  </tbody>
+	<thead>
+			<tr>
+					<th>Rule L</th>
+					<th>Rule R</th>
+					<th>Name</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>\(\displaystyle \frac{\Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \;(\text{WL})\)</td>
+					<td>\(\displaystyle \frac{\Gamma \vdash \Delta}{\Gamma \vdash \Delta, A} \;(\text{WR})\)</td>
+					<td>Weakening (Thinning)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \frac{A, A, \Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \;(\text{CL})\)</td>
+					<td>\(\displaystyle \frac{\Gamma \vdash \Delta, A, A}{\Gamma \vdash \Delta, A} \;(\text{CR})\)</td>
+					<td>Contraction</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \frac{\Gamma, A, B, \Theta \vdash \Delta}{\Gamma, B, A, \Theta \vdash \Delta} \;(\text{PL})\)</td>
+					<td>\(\displaystyle \frac{\Gamma \vdash \Delta, A, B, \Lambda}{\Gamma \vdash \Delta, B, A, \Lambda} \;(\text{PR})\)</td>
+					<td>Exchange (Permutation)</td>
+			</tr>
+	</tbody>
 </table>
 </div>
-<p>And finally the <strong>cut rule</strong> which allows you to remove (&ldquo;cut off&rdquo;) an intermediate statement \(A\):</p>
-<p>\(\displaystyle \frac{\Gamma \vdash \Delta, A \quad A, \Theta \vdash \Lambda}{\Gamma, \Theta \vdash \Delta, \Lambda} \, (\text{C})\)</p>
-<p>Structural rules, namely <strong>exchange/permutation</strong>, <strong>thinning</strong>, and
-<strong>contraction</strong>, make sequents behave like a <em>consequence</em>
-relation. <br />
-The weakening (thinning) inference rules like \(\displaystyle \frac{\Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \, (\text{WL})\), in backwards reasoning, delete formula \(A\) from the goal. Since a formula should not be deleted unless it is known to be redundant, <strong><strong><strong>we will postpone all deletions</strong></strong></strong>.</p>
-<p>A goal is trivially <em>true</em> if it has the form \(\Gamma \vdash \Delta\) where there exists a common formula \(A \in \Gamma \cap \Delta\). <br />
-Accepting this as a basic sequent <em>makes thinning rules like
-\(\displaystyle \frac{\Gamma \vdash \Delta}{A, \Gamma \vdash \Delta} \, (\text{WL})\)
-unnecessary</em>. <br />
-Also <em>we don&rsquo;t need exchange rules</em> like \(\displaystyle \frac{\Gamma,
-A, B, \Theta \vdash \Delta}{\Gamma, B, A, \Theta \vdash \Delta}\), we can simply ignore the order of formulae.</p>
-<p>I wrote a quick explanation of
-<a href="https://vyorkin.org/posts/forwards-reasoning-vs-backwards-reasoning" >forwards
-reasoning versus backwards reasoning</a>.</p>
-<blockquote class="quote2 quote2-question no-quote">In backwards reasoning we read derivation trees from
-bottom to top \(\displaystyle \uparrow\)
-</blockquote>
-
-<p><strong>Logical inference rules</strong></p>
-<p>In Gentzen&rsquo;s LK we have the following logical inference rules:</p>
 <div class="ox-hugo-table sane-table">
 <table>
-  <thead>
-      <tr>
-          <th>Rule L</th>
-          <th>Rule R</th>
-          <th>Name</th>
-      </tr>
-  </thead>
-  <tbody>
-      <tr>
-          <td>\(\displaystyle \cfrac{\Gamma, A \vdash \Delta}{\Gamma, A \land B \vdash \Delta} \quad (\land L_1)\)</td>
-          <td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta}{\Gamma \vdash A \lor B, \Delta} \quad (\lor R_1)\)</td>
-          <td>Left introduction for conjunction, Right introduction for disjunction</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac{\Gamma, A \vdash \Delta \qquad \Gamma, B \vdash \Delta}{\Gamma, A \lor B \vdash \Delta} \quad (\lor L)\)</td>
-          <td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta \qquad \Gamma \vdash B, \Delta}{\Gamma \vdash A \land B, \Delta} \quad (\land R)\)</td>
-          <td>Left introduction for disjunction, Right introduction for conjunction</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta \qquad \Sigma, B \vdash \Pi}{\Gamma, \Sigma, A \rightarrow B \vdash \Delta, \Pi} \quad (\rightarrow L)\)</td>
-          <td>\(\displaystyle \cfrac{\Gamma, A \vdash B, \Delta}{\Gamma \vdash A \rightarrow B, \Delta} \quad (\rightarrow R)\)</td>
-          <td>Introduction for implication</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta}{\Gamma, \lnot A \vdash \Delta} \quad (\lnot L)\)</td>
-          <td>\(\displaystyle \cfrac{\Gamma, A \vdash \Delta}{\Gamma \vdash \lnot A, \Delta} \quad (\lnot R)\)</td>
-          <td>Introduction for negation</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle {\cfrac {\Gamma ,A[t/x]\vdash \Delta }{\Gamma ,\forall x.A\vdash \Delta }}\quad (\forall L)\)</td>
-          <td>\(\displaystyle {\cfrac {\Gamma \vdash A[y/x],\Delta }{\Gamma \vdash \forall x. A,\Delta }}\quad (\forall R)\)</td>
-          <td>Introduction for universal quantifier</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle {\cfrac {\Gamma ,A[y/x]\vdash \Delta }{\Gamma ,\exists x. A\vdash \Delta }}\quad (\exists L)\)</td>
-          <td>\(\displaystyle {\cfrac {\Gamma \vdash A[t/x],\Delta }{\Gamma \vdash \exists x. A,\Delta }}\quad (\exists R)\)</td>
-          <td>Introduction for existential quantifier</td>
-      </tr>
-  </tbody>
+	<thead>
+			<tr>
+					<th>Rule</th>
+					<th>Name</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>\(\displaystyle \frac{\Gamma \vdash \Delta, A \quad A, \Theta \vdash \Lambda}{\Gamma, \Theta \vdash \Delta, \Lambda} \;(\text{C})\)</td>
+					<td>Cut</td>
+			</tr>
+	</tbody>
 </table>
 </div>
-<p>The introduction rule for universal quantifier (\(\forall\)) tells us that if we can show that a statement is true for any arbitrary value of \(x\), then it is true for all \(x\). This is because checking an arbitrary value covers all possible values of the variable, as an arbitrary value is not tied to a specific number.</p>
-<p><strong>Conjunction</strong></p>
-<p>In the table above, we have the <strong>right introduction for conjunction rule</strong>: <br />
-\(\displaystyle \cfrac{\Gamma \vdash A, \Delta \qquad \Gamma \vdash B, \Delta}{\Gamma \vdash A \land B, \Delta} \quad (\land R)\)</p>
-<p>For backwards proof, if the goal contains \(A \land B\) anywhere in
-the right part then we can produce 2 subgoals \(A\) and \(B\). <br />
-The more concise rule we can use for that is \(\displaystyle
-\frac{\vdash A \quad \vdash B}{\vdash A \land B}\). <br /></p>
-<p>The <strong>contraction rules</strong> like \(\displaystyle \frac{\Gamma \vdash \Delta, A, A}{\Gamma \vdash \Delta, A}\) in its simplified form \(\displaystyle \frac{\vdash A, A}{\vdash A}\) duplicate a formula.</p>
-<p>If we duplicate \(A \land B\) and apply our new \(\displaystyle
-\frac{\vdash A \quad \vdash B}{\vdash A \land B}\) we get: <br /></p>
+<p><strong>Logical rules</strong></p>
+<div class="ox-hugo-table sane-table">
+<table>
+	<thead>
+			<tr>
+					<th>Rule L</th>
+					<th>Rule R</th>
+					<th>Connective</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>\(\displaystyle \cfrac{\Gamma, A, B \vdash \Delta}{\Gamma, A \land B \vdash \Delta} \;(\land L)\)</td>
+					<td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta \qquad \Gamma \vdash B, \Delta}{\Gamma \vdash A \land B, \Delta} \;(\land R)\)</td>
+					<td>Conjunction</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\Gamma, A \vdash \Delta \qquad \Gamma, B \vdash \Delta}{\Gamma, A \lor B \vdash \Delta} \;(\lor L)\)</td>
+					<td>\(\displaystyle \cfrac{\Gamma \vdash A, B, \Delta}{\Gamma \vdash A \lor B, \Delta} \;(\lor R)\)</td>
+					<td>Disjunction</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta \qquad \Sigma, B \vdash \Pi}{\Gamma, \Sigma, A \rightarrow B \vdash \Delta, \Pi} \;(\rightarrow L)\)</td>
+					<td>\(\displaystyle \cfrac{\Gamma, A \vdash B, \Delta}{\Gamma \vdash A \rightarrow B, \Delta} \;(\rightarrow R)\)</td>
+					<td>Implication</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\Gamma \vdash A, \Delta}{\Gamma, \lnot A \vdash \Delta} \;(\lnot L)\)</td>
+					<td>\(\displaystyle \cfrac{\Gamma, A \vdash \Delta}{\Gamma \vdash \lnot A, \Delta} \;(\lnot R)\)</td>
+					<td>Negation</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\Gamma, A[t/x] \vdash \Delta}{\Gamma, \forall x. A \vdash \Delta} \;(\forall L)\)</td>
+					<td>\(\displaystyle \cfrac{\Gamma \vdash A[y/x], \Delta}{\Gamma \vdash \forall x. A, \Delta} \;(\forall R)\)</td>
+					<td>Universal quantifier</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac{\Gamma, A[y/x] \vdash \Delta}{\Gamma, \exists x. A \vdash \Delta} \;(\exists L)\)</td>
+					<td>\(\displaystyle \cfrac{\Gamma \vdash A[t/x], \Delta}{\Gamma \vdash \exists x. A, \Delta} \;(\exists R)\)</td>
+					<td>Existential quantifier</td>
+			</tr>
+	</tbody>
+</table>
+</div>
+<p>For \(\forall R\) and \(\exists L\), the parameter \(y\) must not occur
+free in \(\Gamma\) or \(\Delta\). The derived branching rules are
+\(\land L_1\): from \(\Gamma, A \vdash \Delta\) infer
+\(\Gamma, A \land B \vdash \Delta\); \(\land L_2\): from
+\(\Gamma, B \vdash \Delta\) infer \(\Gamma, A \land B \vdash \Delta\);
+and symmetrically for \(\lor R_1, \lor R_2\).</p>
+</div>
+</details>
+<h2 id="contraction-and-reusable-quantifiers">
+  Contraction and Reusable Quantifiers
+  <a class="heading-link" href="#contraction-and-reusable-quantifiers">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>In backward proof, contraction <strong>duplicates</strong> a formula. For example, if the
+goal contains \(A \land B\) on the right, duplicating it gives
+\(\vdash A \land B, A \land B\), and applying \(\land R\) to one copy
+produces the subgoals</p>
+<p>\[
+\vdash A, A \land B
+\qquad\text{and}\qquad
+\vdash B, A \land B.
+\]</p>
+<p>These are equivalent to \(\vdash A\) and \(\vdash B\): a sequent with
+\(A \land B\) in the succedent is read as a disjunction, and
+\(A \lor (A \land B)\) is equivalent to \(A\) (similarly,
+\(B \lor (A \land B)\) is equivalent to \(B\)). In other words, once
+\(A\) is available, the extra \(A \land B\) is redundant.</p>
+<p>A case-by-case inspection of the rules shows that the only formulas worth
+duplicating are \(\forall x. A\) on the left and \(\exists x. A\) on the
+right. The same quantified formula may need to be instantiated with
+different terms, so Paulson adds contraction directly to the rules
+\(\forall L\) and \(\exists R\). In the simplified notation:</p>
+<p>\[
+\displaystyle \frac{\forall x. A, A[t/x] \vdash}{\forall x. A \vdash} \;(\forall L)
+\qquad
+\displaystyle \frac{\vdash \exists x. A, A[t/x]}{\vdash \exists x. A} \;(\exists R)
+\]</p>
+<p>The rule \(\forall L\) takes a goal containing \(\forall x. A\) on the
+left and adds the instance \(A[t/x]\) for some term \(t\), while
+retaining a copy of \(\forall x. A\) so the rule can be applied again
+with a different term. The rule \(\exists R\) similarly retains the
+quantified formula in its subgoal.</p>
+<h2 id="quantifiers-reuse-and-nontermination">
+  Quantifiers, Reuse, and Nontermination
+  <a class="heading-link" href="#quantifiers-reuse-and-nontermination">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>To see why retaining quantified formulas matters, consider the formula</p>
+<p>\[
+\forall x. P(x) \rightarrow P(f(x))
+\]</p>
+<p>and the goal</p>
+<p>\[
+P(a) \rightarrow P(f(f(\cdots f(a) \cdots)))
+\]</p>
+<p>where \(f\) is applied \(n\) times. The derivation works as follows:</p>
 <ol>
-<li>Duplicate by applying the <strong>contraction</strong> rule: <br />
-\(\displaystyle \frac{\vdash A \land B, A \land B}{\vdash A \land B}\)</li>
-<li>Apply the <strong>right introduction for conjunction</strong> rule:
-\(\displaystyle \cfrac{\vdash A \quad \vdash B}{\vdash A \land B}\) <br />
-Applying the rule above we get <br />
-\(\vdash A, A \land B \quad \vdash B, A \land B\) <br />
-which is equivalent to <br />
-\(\vdash A \quad \vdash B\) <br /></li>
+<li>Applying \((\rightarrow R)\) turns the goal into
+\(\forall x. P(x) \rightarrow P(f(x)) \vdash P(a) \rightarrow P(f^n(a))\).</li>
+<li>Applying \((\forall L)\) with \(t = a\) adds the assumption
+\(P(a) \rightarrow P(f(a))\), while retaining \(\forall x. P(x) \rightarrow P(f(x))\).</li>
+<li>Applying \((\forall L)\) again with \(t = f(a)\), \(f(f(a))\), …,
+\(f^{n-1}(a)\) adds the whole chain of implications
+\[
+P(a) \rightarrow P(f(a)), \quad
+P(f(a)) \rightarrow P(f(f(a))), \quad \ldots
+\]</li>
+<li>Repeated applications of \((\rightarrow L)\) then derive
+\(P(f^n(a))\) from \(P(a)\).</li>
 </ol>
-<p><strong>Quantifiers</strong></p>
-<blockquote class="quote2 quote2-note no-quote"><p>In logic, we use quantifiers to talk about things like &ldquo;for all&rdquo;
-and &ldquo;there exists&rdquo;. <br /></p>
-<p>For example: <br /></p>
-<ul>
-<li>\(\forall x. P(x)\) means \(P\) is true for every \(x\).</li>
-<li>\(\exists y. P(y)\) means there&rsquo;s at least one \(y\) that makes \(P\) true.</li>
-</ul>
+<p>This example needs \(n\) applications of the same quantified formula, each
+with a different term. Without retaining a copy of \(\forall x. A\), the
+formula would be consumed by the first application and the rest of the
+proof would be impossible.</p>
+<p>There is a catch, however.</p>
+<blockquote class="quote2 quote2-warning no-quote"><p><strong>The problem of reusing quantifiers.</strong></p>
+<p>Folderol uses quantified formulas in rotation. It never throws them away.
+Reusing quantified formulas can lead to infinite loops.</p>
 </blockquote>
 
-<p>The only formulae worth duplicating are: <br /></p>
-<ul>
-<li>\(\displaystyle \forall x. A\) (on the <em>left</em> side of \(\forall L\))</li>
-<li>\(\displaystyle \exists x. A\) (on the <em>right</em> side of \(\exists R\))</li>
-</ul>
-<p>\(\displaystyle {\cfrac {\Gamma ,A[t/x]\vdash \Delta }{\Gamma ,\forall x. A\vdash
-\Delta}}\quad (\forall L)\), \(\displaystyle {\cfrac {\Gamma \vdash A[t/x],\Delta }{\Gamma \vdash \exists x. A,\Delta }}\quad (\exists R)\)</p>
-<p>This is because using these formulas may require generating multiple different instances by substituting different terms. Paulson suggests adding contraction to the rules for both \(\forall L\) and \(\exists R\). This allows the formula \(\forall x. A\) or \(\exists x. A\) to be retained during each step, so that the rule can be applied again for different terms.</p>
-<p><strong>The \(\forall L\) rule</strong></p>
-<p>This rule is applied when the formula \(\forall x. A\) is on the left side of the sequent (in the assumptions).</p>
-<p>It works as follows:</p>
-<ul>
-<li>From a sequent containing \(\forall x. A\), a subgoal is generated where the formula \(A[t/x]\) is added to the left side of the sequent for some term \(t\).</li>
-<li>A copy of \(\forall x. A\) is retained in the subgoal so that the rule can be applied again with different terms.</li>
-</ul>
-<p><strong>Example</strong></p>
-<p>To illustrate how \(\forall L\) can be used repeatedly, let&rsquo;s say we
-have the formula \(\forall x. P(x) \rightarrow P(f(x))\).</p>
-<p>To prove \(P(a) \rightarrow P(f(f(\dots f(a) \dots)))\), the \(\forall L\) rule would be applied \(n\) times, substituting first \(a\), then \(f(a)\), then \(f(f(a))\), and so on.</p>
-<p><strong>Explanation</strong></p>
-<p>We know: \(\forall x. P(x) \rightarrow P(f(x))\) <br />
-The goal: \(P(a)→P(f(f(…f(a)…)))\)</p>
+<p>Consider the sequent</p>
+<p>\[
+\forall x. P(x) \vdash Q.
+\]</p>
+<p>Because folderol retains \(\forall x. P(x)\), it can apply \((\forall L)\)
+with different terms indefinitely: \(a\), \(f(a)\), \(f(f(a))\), and so
+on. There are infinitely many terms, so the search tree is infinite. The
+prover keeps generating new instances without ever reaching a conclusion.</p>
+<p>In general, a prover should instantiate a quantifier only when necessary,
+but there is no effective test for when an instantiation is needed:
+first-order logic is undecidable. (More precisely, the search space would
+be finite if quantified formulas were not reused; reuse is what makes it
+infinite.) Later in the series we will see how Paulson postpones choosing
+\(t\) by introducing meta-variables and unification.</p>
+<h2 id="back-to-the-trace">
+  Back to the Trace
+  <a class="heading-link" href="#back-to-the-trace">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>We can now read the trace from the introduction using the rules above:</p>
 <ol>
-<li>Apply \(\displaystyle {\cfrac {\Gamma ,A[t/x]\vdash \Delta }{\Gamma ,\forall x.
-A\vdash \Delta }}\quad (\forall L)\): <br />
-Substituting \(x\) with \(a\) results in a new goal \(P(a) \rightarrow P(f(a))\).</li>
-<li>Repeat the \(\forall L\) rule: <br />
-Now we have \(P(a) \rightarrow P(f(a))\) and we need to show \(P(f(a)) \rightarrow P(f(f(a)))\)</li>
-<li>Continue: <br />
-Each application of the \(\forall L\) rule substitutes \(x\) with the result of applying \(f\) to the previous term. For instance, after substituting \(f(a)\), you get \(P(f(a)) \rightarrow P(f(f(a)))\). Applying the rule again gives \(P(f(f(a))) \rightarrow P(f(f(f(a))))\), and so forth.</li>
-<li>Repeat \(n\) times: <br />
-By continuing this process \(n\) times, you generate a chain of implications, starting from \(P(a)\) and ending with \(P(f(f(\dots f(a) \dots)))\), where \(f\) is applied \(n\) times.</li>
+<li><code>read_goal</code> parses the input formula and produces the initial goal with
+an empty antecedent.</li>
+<li><code>--&gt;:right</code> applies \((\rightarrow R)\), moving the antecedent to the
+left: \((P \lor Q) \land (P \lor R) \vdash P \lor (Q \land R)\).</li>
+<li><code>|:right</code> applies \((\lor R)\) to \(P \lor (Q \land R)\), replacing it
+in the succedent by \(Q \land R, P\). The right side is now the set
+\(\{Q \land R, P\}\), which is a disjunction of its members.</li>
+<li><code>&amp;:left</code> applies \((\land L)\) to the conjunction on the left, replacing
+it by both \(P \lor R\) and \(P \lor Q\).</li>
+<li><code>|:left</code> applies \((\lor L)\) to \(P \lor R\), branching into a \(P\)
+case and an \(R\) case. The \(P\) case is a basic sequent because \(P\)
+appears on both sides, so folderol reports it as solved; the remaining
+subgoal is \(P \lor Q, R \vdash Q \land R, P\).</li>
+<li><code>|:left</code> applies \((\lor L)\) to \(P \lor Q\). Again the \(P\) branch
+closes immediately, leaving \(Q, R \vdash Q \land R, P\).</li>
+<li><code>&amp;:right</code> applies \((\land R)\) to \(Q \land R\) on the right, producing
+the two subgoals \(Q\) and \(R\). In \(Q, R \vdash Q, P\), the formula
+\(Q\) occurs on both sides; in \(Q, R \vdash R, P\), the formula \(R\)
+does. Both branches close, and the proof is finished.</li>
 </ol>
-<p><strong>The \(\exists R\) rule</strong></p>
-<p>Similarly, this rule is applied to existential quantifiers on the right side of the sequent. The \(\exists R\) is retained in the subgoal so that it can be reused.</p>
-<blockquote class="quote2 quote2-warning no-quote"><p><strong>The problem of reusing quantifiers</strong>.</p>
-<p>Our theorem prover uses these quantified formulae in rotation.
-It never throws them away. Reusing quantified formulas can lead
-to infinite loops.</p>
-<p>For example, formula \(\forall x. P(x) \vdash Q\) could cause the prover to run forever because the universal quantifier is applied to different terms repeatedly. Because our prover keeps reusing \(\forall x\), the search space grows and becomes <strong>infinite</strong>, since it keeps generating new possibilities for \(x\). When a theorem prover tries to handle this, it might need to check if \(P(x)\) holds for many (or even infinitely many) possible values of \(x\). It could keep applying the rule that substitutes different terms for \(x\) over and over again, without ever reaching a conclusion. If there’s no clear stopping condition, this process could continue indefinitely.</p>
-</blockquote>
-
-<p>Now that we have a foundational framework, in the next post,
-we&rsquo;ll dive into propositional logic. <br />
+<p>The trace formats closed branches compactly: in the two <code>|:left</code> steps,
+the solved \(P\) branch is printed alongside the rule name; in the final
+<code>&amp;:right</code> step, <code>Q</code> and <code>R</code> are the two closed subgoals.</p>
+<h2 id="what-s-next">
+  What’s Next
+  <a class="heading-link" href="#what-s-next">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>Now that we have the logical framework, the next post will look at
+propositional logic and the rules folderol uses to break down a goal.
+See you in
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/" >Part 2</a>!
 Stay tuned 😉</p>
 
         
@@ -593,6 +829,14 @@ Stay tuned 😉</p>
 
       <footer>
         
+
+<section class="see-also">
+  
+    
+    
+    
+  
+</section>
 
 
         
@@ -648,11 +892,6 @@ Stay tuned 😉</p>
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

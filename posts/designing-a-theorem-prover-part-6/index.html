@@ -14,50 +14,43 @@
 
 <meta name="author" content="Vasiliy Yorkin">
 <meta name="description" content="
-  Unifier
+  Unification and Unifiers
   
     
     Link to heading
   
 
-As we saw in Part 3, unification is the process of finding substitutions for variables in two terms \(t\) and \(u\) to make equation \(t = u\) true.
-The key assumptions:
-
-Distinctness. 
-All functions and constants in the terms are distinct (unless explicitly stated otherwise).
-Equality rules. 
-The only valid equalities are:
-
-Reflexivity (\(t = t\)): Any term is always equal to itself.
-Substitution of equals for equals: if two terms \(a\) and \(b\) are equal (\(a = b\)), then one can replace the other.
-
-
-
-Basically we need to solve a set of equations \(\{t_1 = u_1, \dots, t_n
-= u_n\}\). 
-Each term can be a function application, a parameter, or a meta-variable:">
+In Part 3 we saw
+where unification is needed: to close a goal, Folderol looks for a
+substitution that makes the two sides of an equation equal. This part spells
+out the unification algorithm and the two checks that keep it sound in the
+presence of quantifier provisos: the occurs check and the dependency
+check. In Part 7 we implement
+the same algorithm in OCaml.">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 6">
-  <meta name="twitter:description" content="Unifier Link to heading As we saw in Part 3, unification is the process of finding substitutions for variables in two terms \(t\) and \(u\) to make equation \(t = u\) true.
-The key assumptions:
-Distinctness. All functions and constants in the terms are distinct (unless explicitly stated otherwise). Equality rules. The only valid equalities are: Reflexivity (\(t = t\)): Any term is always equal to itself. Substitution of equals for equals: if two terms \(a\) and \(b\) are equal (\(a = b\)), then one can replace the other. Basically we need to solve a set of equations \(\{t_1 = u_1, \dots, t_n = u_n\}\). Each term can be a function application, a parameter, or a meta-variable:">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 6">
+	<meta name="twitter:description" content="Unification and Unifiers Link to heading In Part 3 we saw where unification is needed: to close a goal, Folderol looks for a substitution that makes the two sides of an equation equal. This part spells out the unification algorithm and the two checks that keep it sound in the presence of quantifier provisos: the occurs check and the dependency check. In Part 7 we implement the same algorithm in OCaml.">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 6">
-  <meta property="og:description" content="Unifier Link to heading As we saw in Part 3, unification is the process of finding substitutions for variables in two terms \(t\) and \(u\) to make equation \(t = u\) true.
-The key assumptions:
-Distinctness. All functions and constants in the terms are distinct (unless explicitly stated otherwise). Equality rules. The only valid equalities are: Reflexivity (\(t = t\)): Any term is always equal to itself. Substitution of equals for equals: if two terms \(a\) and \(b\) are equal (\(a = b\)), then one can replace the other. Basically we need to solve a set of equations \(\{t_1 = u_1, \dots, t_n = u_n\}\). Each term can be a function application, a parameter, or a meta-variable:">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-12-14T22:25:00+07:00">
-    <meta property="article:modified_time" content="2024-12-14T22:25:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 6">
+	<meta property="og:description" content="Unification and Unifiers Link to heading In Part 3 we saw where unification is needed: to close a goal, Folderol looks for a substitution that makes the two sides of an equation equal. This part spells out the unification algorithm and the two checks that keep it sound in the presence of quantifier provisos: the occurs check and the dependency check. In Part 7 we implement the same algorithm in OCaml.">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-12-14T00:00:00+00:00">
+		<meta property="article:modified_time" content="2024-12-14T00:00:00+00:00">
+		<meta property="article:tag" content="Theorem-Provers">
+		<meta property="article:tag" content="Folderol">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/">
 
 
 
@@ -72,25 +65,30 @@ Distinctness. All functions and constants in the terms are distinct (unless expl
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -137,7 +135,7 @@ Distinctness. All functions and constants in the terms are distinct (unless expl
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -151,10 +149,16 @@ Distinctness. All functions and constants in the terms are distinct (unless expl
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -166,8 +170,6 @@ Distinctness. All functions and constants in the terms are distinct (unless expl
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -206,9 +208,16 @@ Distinctness. All functions and constants in the terms are distinct (unless expl
             </span>
           </div>
           
-          
+          <div class="categories">
+  <i class="fa-solid fa-folder" aria-hidden="true"></i>
+    <a href="https://vyorkin.org/categories/formal-methods/">Formal-Methods</a></div>
+
           <div class="tags">
   <i class="fa-solid fa-tag" aria-hidden="true"></i>
+    <span class="tag">
+      <a href="https://vyorkin.org/tags/theorem-provers/">Theorem-Provers</a>
+    </span>
+      <span class="separator">•</span>
     <span class="tag">
       <a href="https://vyorkin.org/tags/folderol/">Folderol</a>
     </span></div>
@@ -218,193 +227,263 @@ Distinctness. All functions and constants in the terms are distinct (unless expl
 
       <div class="post-content">
         
-        <h2 id="unifier">
-  Unifier
-  <a class="heading-link" href="#unifier">
+        
+        
+          
+        
+        <h2 id="unification-and-unifiers">
+  Unification and Unifiers
+  <a class="heading-link" href="#unification-and-unifiers">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>As we saw in <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/#unification"  class="external-link" target="_blank" rel="noopener">Part 3</a>, unification is the process of finding substitutions for variables in two terms \(t\) and \(u\) to make equation \(t = u\) true.</p>
-<p>The key assumptions:</p>
+<p>In <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/#unification" >Part 3</a> we saw
+where unification is needed: to close a goal, Folderol looks for a
+substitution that makes the two sides of an equation equal. This part spells
+out the unification algorithm and the two checks that keep it sound in the
+presence of quantifier provisos: the <strong>occurs check</strong> and the <strong>dependency
+check</strong>. In <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-7/" >Part 7</a> we implement
+the same algorithm in OCaml.</p>
+<p>We work with finite terms built from:</p>
+<ul>
+<li>meta-variables \(?a, ?b, ?c, \dots\);</li>
+<li>parameters (atomic constants) \(a, b, c, 0, \dots\);</li>
+<li>function applications \(f(t_1, \dots, t_n)\), where each function symbol has
+a fixed arity.</li>
+</ul>
+<p>Bound variables do not occur in the terms being unified here: quantifier
+rules replace them by parameters before unification runs.</p>
+<p>Unification is syntactic. Different function and parameter symbols are
+distinct, and the only equalities available are reflexivity (\(t = t\)) and the
+substitution of equals for equals: if \(a = b\), either term may be replaced by
+the other in any context. No axioms of the object theory, such as
+associativity or commutativity, are used.</p>
+<p>A unification problem is a finite set of equations
+\(\{t_1 = u_1, \dots, t_n = u_n\}\). A substitution \(\sigma\) maps
+meta-variables to terms, and \(t\sigma\) denotes the term obtained by applying
+\(\sigma\) to \(t\). A substitution \(\sigma\) is a <strong>unifier</strong> of the set if
+\(t_i\sigma = u_i\sigma\) for every equation. It is a <strong>most general unifier</strong>
+(MGU) if every other unifier is an instance of it: for every unifier \(\tau\)
+there is a substitution \(\theta\) such that \(\tau = \sigma\theta\), that is, we
+apply \(\sigma\) first and then \(\theta\). Any two most general unifiers differ
+only by renaming of meta-variables.</p>
+<h2 id="solving-a-set-of-equations">
+  Solving a Set of Equations
+  <a class="heading-link" href="#solving-a-set-of-equations">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>We maintain a partial substitution \(\sigma\) and the set of equations that
+still have to be solved. At each step we pick an equation and apply one of
+the following cases:</p>
 <ol>
-<li><strong><strong>Distinctness</strong></strong>. <br />
-All functions and constants in the terms are distinct (unless explicitly stated otherwise).</li>
-<li><strong><strong>Equality rules</strong></strong>. <br />
-The only valid equalities are:
+<li><strong>Identical terms.</strong> If both sides are syntactically identical, the
+equation holds by reflexivity and can be dropped.</li>
+<li><strong>A meta-variable against a term.</strong> For \(?a = t\) or \(t = ?a\):
 <ul>
-<li>Reflexivity (\(t = t\)): Any term is always equal to itself.</li>
-<li>Substitution of equals for equals: if two terms \(a\) and \(b\) are equal (\(a = b\)), then one can replace the other.</li>
+<li>if \(?a\) occurs in \(t\), the equation has no solution (the <strong>occurs check</strong>);</li>
+<li>if some parameter occurring in \(t\) depends on \(?a\), the equation has no
+solution as well (the <strong>dependency check</strong>, discussed below);</li>
+<li>otherwise the equation is solved by \(?a \mapsto t\). The new binding is
+added to \(\sigma\) and applied to the remaining equations and to the
+existing bindings.</li>
 </ul>
 </li>
+<li><strong>Same function symbol.</strong> The equation
+\(f(t_1, \dots, t_n) = f(u_1, \dots, u_n)\) is replaced by the \(n\) equations
+\(t_1 = u_1, \dots, t_n = u_n\).</li>
+<li><strong>Failure.</strong> Every other case is unsolvable: two distinct parameters, a
+function application against a parameter, different function symbols, or
+the same function symbol with different arities.</li>
 </ol>
-<p>Basically we need to solve a set of equations \(\{t_1 = u_1, \dots, t_n
-= u_n\}\). <br />
-Each term can be a function application, a parameter, or a meta-variable:</p>
-<ul>
-<li>If one term is a parameter, the other must be the same parameter.</li>
-<li>If one term is a function application, the other must be an application of the same function with the same number of arguments.</li>
-</ul>
-<p>An equation is solved when it is simplified to \(meta–variable = term\).</p>
-<p>Let&rsquo;s take a look at different cases:</p>
-<ol>
-<li>\(?a = t\) (or \(t = ?a\)):
-<ul>
-<li>If \(t\) is the same as \(?a\) then we just ignore the equation</li>
-<li>Otherwise we need to check if meta-variable \(?a\) appears in \(t\) (do the <strong>occurs check</strong>)
-<ul>
-<li>If \(?a\) is found in \(t\) then this equation has no solution (meta-variable can not appear in its own definition)</li>
-<li>Otherwise it is solved by \(?a \mapsto t\)</li>
-</ul>
-</li>
-</ul>
-</li>
-<li>\(?a = ?b\): Either variable can be substituted with the other</li>
-</ol>
-<p>Once a solution is found, it must be substituted into the other equations and then a new equation should be selected to solve next. If we find an unsolvable equation, the process ends. Otherwise, it continues until all equations are solved.
-In the end we should have a solution set (or <strong>unifier</strong>) \(\{?a_1 = u_1, ?a_2 = u_2, \dots, ?a_k = u_k\}\),
-where \(?a_i\) are different from each other and do not appear in any of the terms \(u_i\).
-A unifier is simply a set of substitutions for the meta-variables \(\{?a_1, ?a_2, \dots, ?a_k\}\).</p>
-<p><strong><strong>Examples (solvable)</strong></strong>:</p>
-<ul>
-<li>Given \(g(t_1, t_2) = g(u_1, u_2)\) unification works if both subterms can be unified:
-<ul>
-<li>\(t_1 = u_1\)</li>
-<li>\(t_2 = u_2\)</li>
-</ul>
-</li>
-<li>Given \(g(?x,h(?y)) = g(a,h(b))\) we can unify:
-<ul>
-<li>\(?x = a\)</li>
-<li>\(?y = b\)</li>
-<li>\(g(a, h(b)) = g(a, h(b))\)</li>
-</ul>
-</li>
-<li>Given \(f(?x, ?x) = f(a, a)\) we can do:
-<ul>
-<li>\(?x = a\)</li>
-<li>\(f(a, a) = f(a, a)\)</li>
-</ul>
-</li>
-</ul>
-<p><strong><strong>Examples (unsolvable)</strong></strong>:</p>
-<ul>
-<li>
-<p>\(f(?a) = b\) <br />
-There is no term \(?a\) such that applying \(f\) to it equals \(b\).</p>
-</li>
-<li>
-<p>\(f(a) = f(b)\) <br />
-Unification fails because \(a\) and \(b\) are distinct constants.</p>
-</li>
-<li>
-<p>\(f(?c) = g(?a, ?b)\) <br />
-Here, \(f\) and \(g\) are different functions, and even if they were the same, the arities don’t match.</p>
-</li>
-<li>
-<p>\(g(a, c) = g(?b, ?b)\)</p>
-<ul>
-<li>\(?b = a\)</li>
-<li>\(?b = c\)</li>
-</ul>
-<p>This creates a conflict because \(?b\) cannot simultaneously map to two different terms.</p>
-</li>
-<li>
-<p>\(g(?a, f(?a)) = g(?b, ?b)\)</p>
-<ul>
-<li>\(?a = ?b\)</li>
-<li>\(f(?a) = ?b\)</li>
-</ul>
-<p>After substituting \(?a = ?b\) in \(f(?a) = ?b\) we have \(?b =
-f(?b)\), which fails &ldquo;occurs check&rdquo;. <br />
-It means that the variable \(?b\) must be equal to a term
-\(f(?b)\) that contains itself. <br />
-This creates an infinite recursive structure:  \(?b = f(f(f(\dots)))\)</p>
-</li>
-<li>
-<p>\(h(?a, f(?a), ?d) = h(g(0, ?d), ?b, ?c)\) <br />
-Step 1:</p>
-<ul>
-<li>\(?a = g(0, ?d)\)</li>
-<li>\(f(?a) = ?b\)</li>
-<li>\(?d = ?c\)</li>
-</ul>
-<p>Step 2 (substituting \(?a\) for \(g(0, ?d)\) in the second equation):</p>
-<ul>
-<li>\(?a = g(0, ?d)\)</li>
-<li>\(f(g(0, ?d)) = ?b\)</li>
-<li>\(?d = ?c\)</li>
-</ul>
-<p>Step 3 (solving the third equation, substituting \(?d\) for \(?c\)):</p>
-<ul>
-<li>\(?a = g(0, ?c)\)</li>
-<li>\(?b = f(g(0, ?c))\)</li>
-<li>\(?d = ?c\)</li>
-</ul>
-<p>Now we got a <strong>most general unifier</strong>: <br />
-\(\{?a = g(0, ?c), ?b = f(g(0, ?c)), ?d = ?c \}\).</p>
-</li>
-</ul>
-<blockquote class="quote2 quote2-note no-quote">If a unifier exists then a <strong>most general unifier</strong> will be found. <br />
-Two most general unifiers can differ up to variable renaming.
+<p>Every step either removes an equation, makes the equations smaller, or
+eliminates a meta-variable, and the occurs check forbids circular bindings.
+The process therefore terminates. If it reaches a failure case, the original
+set has no unifier; if it solves every equation, the accumulated substitution
+is an MGU. Applying each new binding to the existing bindings is what
+guarantees the final invariant: the left-hand meta-variables are distinct and
+none of them occurs in any right-hand side.</p>
+<blockquote class="quote2 quote2-note no-quote">If a unifier exists, the algorithm finds a most general unifier. Any two most
+general unifiers differ only by renaming of meta-variables, and every other
+unifier is an instance of any MGU.
 </blockquote>
 
+<h2 id="examples">
+  Examples
+  <a class="heading-link" href="#examples">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<h3 id="solvable-equations">
+  Solvable equations
+  <a class="heading-link" href="#solvable-equations">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h3>
+<ul>
+<li>The equation \(g(t_1, t_2) = g(u_1, u_2)\) reduces to the two independent
+equations \(t_1 = u_1\) and \(t_2 = u_2\); it is solvable exactly when both
+are.</li>
+<li>\(g(?x, h(?y)) = g(a, h(b))\) decomposes into \(?x = a\) and \(?y = b\). After
+applying the substitution both sides become \(g(a, h(b))\).</li>
+<li>\(f(?x, ?x) = f(a, a)\) reduces to \(?x = a\) and \(?x = a\); the second equation
+becomes \(a = a\) and is dropped, giving the unifier \(\{?x \mapsto a\}\). By
+contrast, \(f(?x, ?x) = f(a, b)\) would reduce to \(?x = a\) and \(?x = b\),
+which fails because \(a\) and \(b\) are distinct.</li>
+<li>\(h(?a, f(?a), ?d) = h(g(0, ?d), ?b, ?c)\) is a larger solvable example;
+we work through it below.</li>
+</ul>
+<h3 id="unsolvable-equations">
+  Unsolvable equations
+  <a class="heading-link" href="#unsolvable-equations">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h3>
+<ul>
+<li>\(f(?a) = b\): the top symbols \(f\) and \(b\) differ. No term \(t\) satisfies
+\(f(t) = b\).</li>
+<li>\(f(a) = f(b)\): the equation decomposes into \(a = b\), but the parameters \(a\)
+and \(b\) are distinct.</li>
+<li>\(f(?c) = g(?a, ?b)\): the functions \(f\) and \(g\) differ; even if they were
+the same, the arities would not match.</li>
+<li>\(g(a, c) = g(?b, ?b)\): decomposing gives \(?b = a\) and \(?b = c\). Solving
+the first equation as \(?b \mapsto a\) turns the second into \(a = c\), which
+fails because the constants are distinct.</li>
+<li>\(g(?a, f(?a)) = g(?b, ?b)\): decomposing gives \(?a = ?b\) and
+\(f(?a) = ?b\). After substituting \(?a \mapsto ?b\) in the second equation we
+have \(f(?b) = ?b\). Solving it as \(?b \mapsto f(?b)\) fails the occurs check,
+because \(?b\) occurs in \(f(?b)\). Since terms are finite, there is no term
+equal to \(f\) applied to itself; the only &ldquo;solution&rdquo; would be the infinite
+term \(f(f(f(\dots)))\).</li>
+</ul>
+<h3 id="a-worked-example">
+  A worked example
+  <a class="heading-link" href="#a-worked-example">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h3>
+<p>Start with</p>
+<p>\[h(?a, f(?a), ?d) = h(g(0, ?d), ?b, ?c).\]</p>
+<p>Decomposing the applications of \(h\) gives three equations:</p>
+<ul>
+<li>\(?a = g(0, ?d)\)</li>
+<li>\(f(?a) = ?b\)</li>
+<li>\(?d = ?c\)</li>
+</ul>
+<p>Step 1: solve \(?a = g(0, ?d)\). The occurs check passes because \(?a\) does not
+occur in \(g(0, ?d)\), and there are no parameters to trigger the dependency
+check. We add \(?a \mapsto g(0, ?d)\) and substitute it into the second
+equation:</p>
+<ul>
+<li>\(?b = f(g(0, ?d))\)</li>
+<li>\(?d = ?c\)</li>
+</ul>
+<p>Step 2: solve \(?b = f(g(0, ?d))\) by \(?b \mapsto f(g(0, ?d))\). The only
+remaining equation is \(?d = ?c\).</p>
+<p>Step 3: solve \(?d = ?c\) by \(?d \mapsto ?c\), and apply this binding to the
+earlier ones. The resulting substitution is</p>
+<p>\[\{?a \mapsto g(0, ?c),\quad ?b \mapsto f(g(0, ?c)),\quad ?d \mapsto ?c\}.\]</p>
+<p>This is an MGU. The meta-variable \(?c\) is left unconstrained, and replacing
+it by any term gives another, less general unifier. Reversing the last
+equation and choosing \(?c \mapsto ?d\) instead gives an equivalent MGU, which
+differs only by renaming.</p>
 <h2 id="parameter-dependencies">
-  Parameter dependencies
+  Parameter Dependencies
   <a class="heading-link" href="#parameter-dependencies">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/"  class="external-link" target="_blank" rel="noopener">Part 3</a>
-we introduced the concept of <em>dependency</em>: <br />
-If a parameter \(b\) depends on a meta-variable \(?a\), we write
-this as \(b[?a]\).</p>
-<blockquote class="quote2 quote2-note no-quote">Parameter \(b\) generated in a quantifier rule has the form
-\(b[?a_1, \dots , ?a_n]\), <br />
-where the \(?a_i\) are all the variables in the conclusion.
+<p>In <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/#parameters-and-quantifier-rules" >Part 3</a>
+we introduced <strong>dependencies</strong>. When a quantifier rule introduces a fresh
+parameter \(b\), the parameter is recorded together with the meta-variables
+that occurred directly in the conclusion of that rule:</p>
+<p>\[b[?a_1, \dots, ?a_n].\]</p>
+<p>The annotation is bookkeeping for the rule&rsquo;s proviso. The proviso requires
+\(b\) not to occur in the conclusion, but a later substitution for one of the
+\(?a_i\) could insert \(b\) into that conclusion. If \(b\) depends on \(?a\), we
+therefore must not instantiate \(?a\) with a term that contains \(b\).</p>
+<p>A substitution \(?a \mapsto t\) is legal only if both conditions hold:</p>
+<ol>
+<li><strong>Occurs check</strong>: \(?a\) does not occur in \(t\);</li>
+<li><strong>Dependency check</strong>: no parameter occurring in \(t\) depends on \(?a\).</li>
+</ol>
+<p>The first condition rules out circular bindings such as
+\(?a \mapsto f(?a)\). The second rules out \(?a \mapsto b\) when \(b[?a]\), because
+that would place \(b\) where the proviso requires it to stay fresh.</p>
+<blockquote class="quote2 quote2-note no-quote">When a meta-variable \(?a\) is replaced by a term \(t\), every occurrence of \(?a\)
+in a parameter&rsquo;s dependency list is replaced by the meta-variables occurring
+in \(t\) as a term. A substitution is legal only if \(?a\) does not occur in \(t\)
+and no parameter occurring in \(t\) depends on \(?a\).
 </blockquote>
 
-<p><strong>Occurs check</strong> ensures that no variable depends on itself. <br />
-If a variable refers to itself, the equation is <strong>unsolvable</strong>, as it would lead to infinite recursion.</p>
-<p>For example: <br />
-\(?a = g(?c) \quad ?c = b[?a]\) <br />
-Substituting \(?c \mapsto b[?a]\) in the first equation gives: <br />
-\(?a = g(b[?a])\) <br />
-Here, \(?a\) indirectly refers to itself through \(b[?a]\), making the equation unsolvable.</p>
-<p>Now let&rsquo;s see how parameter substitution works. <br /></p>
-<h2 id="substitutions-in-parameters">
-  Substitutions in Parameters
-  <a class="heading-link" href="#substitutions-in-parameters">
+<p>Occurrences inside dependency annotations do not count as occurrences in the
+term itself. The parameter \(d[?c]\) is the atomic parameter \(d\) together with
+an annotation that it depends on \(?c\); it is not a function application whose
+argument is \(?c\). Thus there are no meta-variables occurring in the term
+\(d[?c]\) itself, and replacing \(?a\) in \(b[?a]\) by meta-variables occurring in
+\(d[?c]\) leaves just \(b\).</p>
+<p>In the implementation of
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-7/" >Part 7</a>, dependencies are stored
+in the <code>Param</code> constructor, and <code>occurs_in</code> walks into the dependency list.
+As a result, a substitution such as \(?c \mapsto b[?c]\) is reported as an
+occurs-check failure even though the same condition is described above as a
+dependency check. The separation is useful for reasoning; the code combines
+both checks into a single traversal.</p>
+<h3 id="examples-from-paulson">
+  Examples from Paulson
+  <a class="heading-link" href="#examples-from-paulson">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
-</h2>
-<p>When generating a parameter like \(b[?a_1, \dots ?a_n]\), a <strong>dependency check</strong> ensures that all variables \(?a_i\) from the conclusion are present in the parameter. This step is essential to maintain the logical dependencies between variables.</p>
-<blockquote class="quote2 quote2-note no-quote">When \(?a_i\) is replaced by a term \(t\), any occurrence of \(?a_i\) in \(b[?a_1, \dots,?a_n]\) is replaced by the meta-variables present in \(t\). But if \(t\) itself depends on \(?a_i\)​ it leads to an infinite loop.
-</blockquote>
-
-<p>Let’s go through examples from Paulson&rsquo;s paper:</p>
+</h3>
+<p>The following examples are from Paulson&rsquo;s
+<a href="https://arxiv.org/abs/cs/9301110"  class="external-link" target="_blank" rel="noopener">Designing a Theorem Prover</a>, Section 3.2.</p>
 <p><strong>Unsolvable</strong></p>
-<p>\(?a = g(?c) \quad ?c = b[?a]\) <br />
-Here, &ldquo;\(?a_i\)&rdquo; is \(?a\), and the &ldquo;term \(t\)&rdquo; is \(g(?c)\). <br />
-So we should replace any occurrence of \(?a\) in \(b[?a]\) by
-meta-variables present in \(g(?c)\). <br />
-We have only one such meta-variable – \(?c\). <br />
-Substituting \(?a \mapsto ?c\) in \(b[?a]\) gives: <br />
-\(?a = g(?c) \quad ?c = b[?c]\) <br />
-This is unsolvable because \(?c\) appears within \(g(?c)\), creating a cyclic dependency that cannot be resolved.</p>
+<p>\[?a = g(?c) \qquad ?c = b[?a]\]</p>
+<p>Solve \(?a = g(?c)\) first. The occurs check passes because \(?a\) does not occur
+in \(g(?c)\), and \(g(?c)\) contains no parameter, so the dependency check passes
+too. We add \(?a \mapsto g(?c)\) and apply it to the second equation: in
+\(b[?a]\), the dependency list contains \(?a\), which is replaced by the
+meta-variables occurring in the term \(g(?c)\), namely \(?c\). The system becomes</p>
+<p>\[?a = g(?c) \qquad ?c = b[?c].\]</p>
+<p>The equation \(?c = b[?c]\) would require the substitution \(?c \mapsto b[?c]\),
+but the parameter \(b\) depends on \(?c\), so this fails the dependency check
+(and the occurs check in the implementation). The system has no unifier.
+Solving the equations in the other order gives the same obstruction: after
+\(?c \mapsto b[?a]\) the first equation becomes \(?a = g(b[?a])\), where the
+parameter \(b\) depends on \(?a\).</p>
 <p><strong>Solvable</strong></p>
-<p>Now let&rsquo;s consider a case where \(?a\) uses parameter \(d[?c]\): <br />
-\(?a = d[?c] \quad ?c = b[?a]\) <br />
-Substituting \(?a = d[?c]\) into \(?c = b[?a]\) gives: <br />
-\(?a = d[?c] \quad ?c = b\) <br />
-Here, the dependency is broken because \(?c\) does not appear in
-\(d[?c]\). <br />
-So \(b[d[?c]]\) is just \(b\). This is a solvable since \(?c\) no
-longer depends on itself. <br /></p>
-<p>Let’s break this down to clarify why \(b[d[?c]]\) simplifies to just \(b\).
-The parameter \(d[?c]\) represents a dependency on \(?c\), but it doesn’t mean that \(d[?c]\) literally contains \(?c\) in its structure. We can think of \(d[?c]\) as a &ldquo;container labeled with \(?c\)&rdquo; but the contents of the container do not contain \(?c\). If \(d[?c]\) were truly dependent on \(?c\), for example \(d[?c] = g(?c)\), where \(g\) is some function of \(?c\) (like in the unsolvable example above), then substituting \(d[?c]\) into \(b\) would result in \(b[g(?c)]\), where \(?c\) persists in the &ldquo;computation&rdquo;. But in our solvable case, \(d[?c]\) doesn’t actually use \(?c\), so \(b[d[?c]]\) simplifies to \(b\).</p>
+<p>\[?a = d[?c] \qquad ?c = b[?a]\]</p>
+<p>Solve \(?a = d[?c]\) first. The occurs check passes because \(?a\) does not occur
+in the term \(d\); the parameter \(d\) depends on \(?c\), not on \(?a\), so the
+dependency check passes as well. We add \(?a \mapsto d[?c]\) and apply it to
+\(b[?a]\): the dependency list contains \(?a\), and the term \(d[?c]\) contributes
+no meta-variables to it, since \(?c\) appears only in \(d\)&rsquo;s annotation. Thus
+\(b[?a]\) becomes \(b\), and the system is</p>
+<p>\[?a = d[?c] \qquad ?c = b.\]</p>
+<p>Now solve \(?c = b\) by \(?c \mapsto b\). Applying this to \(d[?c]\) removes \(?c\)
+from \(d\)&rsquo;s dependency list, so \(d[?c]\) becomes \(d\). The final substitution is</p>
+<p>\[\{?a \mapsto d,\quad ?c \mapsto b\}.\]</p>
+<p>The unusual step is the reduction \(b[d[?c]] = b\): substituting for \(?a\)
+only updates the dependency list of \(b\), and \(d[?c]\) contains no
+meta-variables in its term structure. The annotation on \(d\) is a proviso, not
+part of the term \(d\); it is removed from \(d\)&rsquo;s own dependency list once \(?c\)
+is instantiated.</p>
+<p>Paulson notes that this configuration cannot arise in a real proof. If both
+\(?a\) and \(?c\) are present, one of them must have appeared first, so parameters
+such as \(d[?c]\) and \(b[?a]\) cannot be introduced simultaneously: the possible
+forms would be \(b[?c]\), \(d[?a, ?c]\), or \(b[?a]\) together with a parameter that
+has no dependencies. The example isolates the substitution rule. A realistic
+unifiable system in the same spirit is</p>
+<p>\[?a = d \qquad ?c = b[?a],\]</p>
+<p>where \(?a \mapsto d\) turns \(b[?a]\) into \(b\) and then \(?c \mapsto b\) follows.</p>
 <h2 id="wrapping-up">
   Wrapping Up
   <a class="heading-link" href="#wrapping-up">
@@ -412,10 +491,17 @@ The parameter \(d[?c]\) represents a dependency on \(?c\), but it doesn’t mean
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In this part we looked into some details of how unification
-works and tried to understand the importance of occurs checks
-and parameter dependencies. Next time, we&rsquo;ll attempt to turn this theory
-into practice by writing unification code in OCaml ;)</p>
+<p>This part described the unification algorithm as a set of equation-solving
+cases and explained the two conditions that make substitution sound in the
+presence of quantifier provisos: the occurs check and the dependency check.
+We also saw how substituting for a meta-variable rewrites parameter
+dependency lists.</p>
+<p>In <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-7/" >Part 7</a> we turn this theory
+into OCaml code: substitutions are stored in an environment instead of being
+applied to equations after every step, and the cases above are implemented by
+<code>unify_term</code> and <code>occurs_in</code>. Keeping the substitution in an environment
+avoids repeatedly rewriting large terms, while the occurs check ensures that
+looking up a meta-variable eventually terminates.</p>
 
         
       </div>
@@ -423,6 +509,14 @@ into practice by writing unification code in OCaml ;)</p>
 
       <footer>
         
+
+<section class="see-also">
+  
+    
+    
+    
+  
+</section>
 
 
         
@@ -478,11 +572,6 @@ into practice by writing unification code in OCaml ;)</p>
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

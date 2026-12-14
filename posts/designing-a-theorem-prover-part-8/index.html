@@ -13,7 +13,10 @@
 
 
 <meta name="author" content="Vasiliy Yorkin">
-<meta name="description" content="As our codebase grows, maintaining clarity and organization becomes more important. It’s time to move beyond inline tests and switch to Alcotest.
+<meta name="description" content="This post continues from Part 7, where we implemented unification for atomic formulas. As the codebase grows, maintaining clarity and organization becomes more important, so we start by moving beyond inline tests and switching to Alcotest. Then we look at why Folderol does not unify quantified formulas, why the occurs check matters, and how delayed substitutions are applied to a completed proof.
+The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the repository.
+
+
 
   Alcotest
   
@@ -21,44 +24,27 @@
     Link to heading
   
 
-To use Alcotest, you need to provide a pp function for pretty-printing and an equals function for equality checks. The testable function in Alcotest handles wrapping your type for testing, requiring only these two functions.
-(* unification.mli *)
-
-module Env : sig
-  (* ... *)
-  val pp : Format.formatter -&gt; t -&gt; unit
-  (** Prints the env [t] using the format output function [fmt].
-
-      @param fmt The formatter to which the formatted env is output.
-      @param t The env to be formatted. *)
-
-  val equal : t -&gt; t -&gt; bool
-  (** Returns [true] if two environments are equal. *)
-end
-To implement pretty-printing we&rsquo;ll use the Format module.
-Equality is just an alias for Map.equal Term.equal.">
+To use Alcotest, you need to provide a pp function for pretty-printing and an equal function for equality checks. The testable function in Alcotest handles wrapping your type for testing, requiring only these two functions.">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 8">
-  <meta name="twitter:description" content="As our codebase grows, maintaining clarity and organization becomes more important. It’s time to move beyond inline tests and switch to Alcotest.
-Alcotest Link to heading To use Alcotest, you need to provide a pp function for pretty-printing and an equals function for equality checks. The testable function in Alcotest handles wrapping your type for testing, requiring only these two functions.
-(* unification.mli *) module Env : sig (* ... *) val pp : Format.formatter -&gt; t -&gt; unit (** Prints the env [t] using the format output function [fmt]. @param fmt The formatter to which the formatted env is output. @param t The env to be formatted. *) val equal : t -&gt; t -&gt; bool (** Returns [true] if two environments are equal. *) end To implement pretty-printing we’ll use the Format module. Equality is just an alias for Map.equal Term.equal.">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 8">
+	<meta name="twitter:description" content="This post continues from Part 7, where we implemented unification for atomic formulas. As the codebase grows, maintaining clarity and organization becomes more important, so we start by moving beyond inline tests and switching to Alcotest. Then we look at why Folderol does not unify quantified formulas, why the occurs check matters, and how delayed substitutions are applied to a completed proof.
+The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the repository. Alcotest Link to heading To use Alcotest, you need to provide a pp function for pretty-printing and an equal function for equality checks. The testable function in Alcotest handles wrapping your type for testing, requiring only these two functions.">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-8/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 8">
-  <meta property="og:description" content="As our codebase grows, maintaining clarity and organization becomes more important. It’s time to move beyond inline tests and switch to Alcotest.
-Alcotest Link to heading To use Alcotest, you need to provide a pp function for pretty-printing and an equals function for equality checks. The testable function in Alcotest handles wrapping your type for testing, requiring only these two functions.
-(* unification.mli *) module Env : sig (* ... *) val pp : Format.formatter -&gt; t -&gt; unit (** Prints the env [t] using the format output function [fmt]. @param fmt The formatter to which the formatted env is output. @param t The env to be formatted. *) val equal : t -&gt; t -&gt; bool (** Returns [true] if two environments are equal. *) end To implement pretty-printing we’ll use the Format module. Equality is just an alias for Map.equal Term.equal.">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2025-01-08T16:44:00+07:00">
-    <meta property="article:modified_time" content="2025-01-08T16:44:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 8">
+	<meta property="og:description" content="This post continues from Part 7, where we implemented unification for atomic formulas. As the codebase grows, maintaining clarity and organization becomes more important, so we start by moving beyond inline tests and switching to Alcotest. Then we look at why Folderol does not unify quantified formulas, why the occurs check matters, and how delayed substitutions are applied to a completed proof.
+The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the repository. Alcotest Link to heading To use Alcotest, you need to provide a pp function for pretty-printing and an equal function for equality checks. The testable function in Alcotest handles wrapping your type for testing, requiring only these two functions.">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2025-01-08T16:44:00+07:00">
+		<meta property="article:modified_time" content="2025-01-08T16:44:00+07:00">
+		<meta property="article:tag" content="Folderol">
 
 
 
@@ -73,25 +59,30 @@ Alcotest Link to heading To use Alcotest, you need to provide a pp function for 
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -138,7 +129,7 @@ Alcotest Link to heading To use Alcotest, you need to provide a pp function for 
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -152,10 +143,16 @@ Alcotest Link to heading To use Alcotest, you need to provide a pp function for 
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -167,8 +164,6 @@ Alcotest Link to heading To use Alcotest, you need to provide a pp function for 
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -219,7 +214,14 @@ Alcotest Link to heading To use Alcotest, you need to provide a pp function for 
 
       <div class="post-content">
         
-        <p>As our codebase grows, maintaining clarity and organization becomes more important. It’s time to move beyond inline tests and switch to Alcotest.</p>
+        
+        
+          
+        
+        <p>This post continues from <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-7/" >Part 7</a>, where we implemented unification for atomic formulas. As the codebase grows, maintaining clarity and organization becomes more important, so we start by moving beyond inline tests and switching to Alcotest. Then we look at why Folderol does not unify quantified formulas, why the occurs check matters, and how delayed substitutions are applied to a completed proof.</p>
+<blockquote class="quote2 quote2-note no-quote">The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the <a href="https://github.com/vyorkin/folderol"  class="external-link" target="_blank" rel="noopener">repository</a>.
+</blockquote>
+
 <h2 id="alcotest">
   Alcotest
   <a class="heading-link" href="#alcotest">
@@ -227,47 +229,48 @@ Alcotest Link to heading To use Alcotest, you need to provide a pp function for 
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>To use Alcotest, you need to provide a <code>pp</code> function for pretty-printing and an <code>equals</code> function for equality checks. The <code>testable</code> function in Alcotest handles wrapping your type for testing, requiring only these two functions.</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.mli *)</span>
+<p>To use Alcotest, you need to provide a <code>pp</code> function for pretty-printing and an <code>equal</code> function for equality checks. The <code>testable</code> function in Alcotest handles wrapping your type for testing, requiring only these two functions.</p>
+<p>I also moved <code>Env</code> out of the <code>Unification</code> module, so these additions go into its own interface:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* env.mli *)</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="k">module</span> <span class="nc">Env</span> <span class="o">:</span> <span class="k">sig</span>
-</span></span><span class="line"><span class="cl">  <span class="c">(* ... *)</span>
-</span></span><span class="line"><span class="cl">  <span class="k">val</span> <span class="n">pp</span> <span class="o">:</span> <span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="kt">unit</span>
-</span></span><span class="line"><span class="cl">  <span class="c">(** Prints the env [t] using the format output function [fmt].
+</span></span><span class="line"><span class="cl"><span class="k">type</span> <span class="n">t</span>
+</span></span><span class="line"><span class="cl"><span class="c">(* ... *)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">pp</span> <span class="o">:</span> <span class="nn">Format</span><span class="p">.</span><span class="n">formatter</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="kt">unit</span>
+</span></span><span class="line"><span class="cl"><span class="c">(** Prints the env [t] using the format output function [fmt].
 </span></span></span><span class="line"><span class="cl"><span class="c">
-</span></span></span><span class="line"><span class="cl"><span class="c">      @param fmt The formatter to which the formatted env is output.
-</span></span></span><span class="line"><span class="cl"><span class="c">      @param t The env to be formatted. *)</span>
+</span></span></span><span class="line"><span class="cl"><span class="c">    @param fmt The formatter to which the formatted env is output.
+</span></span></span><span class="line"><span class="cl"><span class="c">    @param t The env to be formatted. *)</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl">  <span class="k">val</span> <span class="n">equal</span> <span class="o">:</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="kt">bool</span>
-</span></span><span class="line"><span class="cl">  <span class="c">(** Returns [true] if two environments are equal. *)</span>
-</span></span><span class="line"><span class="cl"><span class="k">end</span>
+</span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">equal</span> <span class="o">:</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="kt">bool</span>
+</span></span><span class="line"><span class="cl"><span class="c">(** Returns [true] if two environments are equal. *)</span>
 </span></span></code></pre></div><p>To implement pretty-printing we&rsquo;ll use the <code>Format</code> module.
 Equality is just an alias for <code>Map.equal Term.equal</code>.</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* env.ml *)</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl"><span class="k">module</span> <span class="nc">Env</span> <span class="o">=</span> <span class="k">struct</span>
-</span></span><span class="line"><span class="cl">  <span class="c">(* ... *)</span>
-</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">pp</span> <span class="n">fmt</span> <span class="n">env</span> <span class="o">=</span>
-</span></span><span class="line"><span class="cl">    <span class="k">let</span> <span class="n">pp_binding</span> <span class="n">fmt</span> <span class="o">(</span><span class="n">key</span><span class="o">,</span> <span class="n">term</span><span class="o">)</span> <span class="o">=</span>
-</span></span><span class="line"><span class="cl">      <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">fmt</span> <span class="s2">&#34;%s -&gt; %s&#34;</span> <span class="n">key</span> <span class="o">(</span><span class="nn">Term</span><span class="p">.</span><span class="n">to_string</span> <span class="n">term</span><span class="o">)</span>
-</span></span><span class="line"><span class="cl">    <span class="k">in</span>
-</span></span><span class="line"><span class="cl">    <span class="k">let</span> <span class="n">bindings</span> <span class="o">=</span> <span class="nn">Map</span><span class="p">.</span><span class="n">to_alist</span> <span class="n">env</span> <span class="k">in</span>
-</span></span><span class="line"><span class="cl">    <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">fmt</span> <span class="s2">&#34;{%a}&#34;</span>
-</span></span><span class="line"><span class="cl">      <span class="o">(</span><span class="nn">Format</span><span class="p">.</span><span class="n">pp_print_list</span>
-</span></span><span class="line"><span class="cl">         <span class="o">~</span><span class="n">pp_sep</span><span class="o">:(</span><span class="k">fun</span> <span class="n">fmt</span> <span class="bp">()</span> <span class="o">-&gt;</span> <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">fmt</span> <span class="s2">&#34;, &#34;</span><span class="o">)</span>
-</span></span><span class="line"><span class="cl">         <span class="n">pp_binding</span><span class="o">)</span>
-</span></span><span class="line"><span class="cl">      <span class="n">bindings</span>
+</span></span><span class="line"><span class="cl"><span class="k">type</span> <span class="n">t</span> <span class="o">=</span> <span class="o">(</span><span class="kt">string</span><span class="o">,</span> <span class="nn">Term</span><span class="p">.</span><span class="n">t</span><span class="o">,</span> <span class="nn">String</span><span class="p">.</span><span class="n">comparator_witness</span><span class="o">)</span> <span class="nn">Map</span><span class="p">.</span><span class="n">t</span>
+</span></span><span class="line"><span class="cl"><span class="c">(* ... *)</span>
 </span></span><span class="line"><span class="cl">
-</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">equal</span> <span class="o">=</span> <span class="nn">Map</span><span class="p">.</span><span class="n">equal</span> <span class="nn">Term</span><span class="p">.</span><span class="n">equal</span>
-</span></span><span class="line"><span class="cl"><span class="k">end</span>
-</span></span></code></pre></div><h2 id="testsuite">
-  Testsuite
-  <a class="heading-link" href="#testsuite">
+</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">pp</span> <span class="n">fmt</span> <span class="n">env</span> <span class="o">=</span>
+</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">pp_binding</span> <span class="n">fmt</span> <span class="o">(</span><span class="n">key</span><span class="o">,</span> <span class="n">term</span><span class="o">)</span> <span class="o">=</span>
+</span></span><span class="line"><span class="cl">    <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">fmt</span> <span class="s2">&#34;%s -&gt; %s&#34;</span> <span class="n">key</span> <span class="o">(</span><span class="nn">Term</span><span class="p">.</span><span class="n">to_string</span> <span class="n">term</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">  <span class="k">in</span>
+</span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">bindings</span> <span class="o">=</span> <span class="nn">Map</span><span class="p">.</span><span class="n">to_alist</span> <span class="n">env</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">  <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">fmt</span> <span class="s2">&#34;{%a}&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="o">(</span><span class="nn">Format</span><span class="p">.</span><span class="n">pp_print_list</span>
+</span></span><span class="line"><span class="cl">       <span class="o">~</span><span class="n">pp_sep</span><span class="o">:(</span><span class="k">fun</span> <span class="n">fmt</span> <span class="bp">()</span> <span class="o">-&gt;</span> <span class="nn">Format</span><span class="p">.</span><span class="n">fprintf</span> <span class="n">fmt</span> <span class="s2">&#34;, &#34;</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">       <span class="n">pp_binding</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">bindings</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">equal</span> <span class="o">=</span> <span class="nn">Map</span><span class="p">.</span><span class="n">equal</span> <span class="nn">Term</span><span class="p">.</span><span class="n">equal</span>
+</span></span></code></pre></div><h2 id="test-suite">
+  Test suite
+  <a class="heading-link" href="#test-suite">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>We need a a couple of helper functions and testables as well:</p>
+<p>We need a couple of helper functions and testables as well:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* helpers *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">pp_error</span> <span class="n">ppf</span> <span class="n">err</span> <span class="o">=</span> <span class="nn">Format</span><span class="p">.</span><span class="n">pp_print_string</span> <span class="n">ppf</span> <span class="n">err</span>
@@ -277,7 +280,7 @@ Equality is just an alias for <code>Map.equal Term.equal</code>.</p>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">term_testable</span> <span class="o">=</span> <span class="nn">Alcotest</span><span class="p">.</span><span class="n">testable</span> <span class="nn">Term</span><span class="p">.</span><span class="n">pp</span> <span class="nn">Term</span><span class="p">.</span><span class="n">equal</span>
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">env_testable</span> <span class="o">=</span> <span class="nn">Alcotest</span><span class="p">.</span><span class="n">testable</span> <span class="nn">Env</span><span class="p">.</span><span class="n">pp</span> <span class="nn">Env</span><span class="p">.</span><span class="n">equal</span>
-</span></span></code></pre></div><p>Here is the new <a href="https://github.com/vyorkin/folderol/blob/main/test/testsuite.ml"  class="external-link" target="_blank" rel="noopener">testsuite</a> and a few example tests for unification module:</p>
+</span></span></code></pre></div><p>Here is the new <a href="https://github.com/vyorkin/folderol/blob/main/test/testsuite.ml"  class="external-link" target="_blank" rel="noopener">test suite</a> and a few example tests for the unification module:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification_test.ml *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">test_unify_occurs_check_failure</span> <span class="bp">()</span> <span class="o">=</span>
@@ -290,7 +293,7 @@ Equality is just an alias for <code>Map.equal Term.equal</code>.</p>
 </span></span><span class="line"><span class="cl">  <span class="k">let</span> <span class="n">expected_error</span> <span class="o">=</span> <span class="s2">&#34;Occurs check failed for variable x&#34;</span> <span class="k">in</span>
 </span></span><span class="line"><span class="cl">  <span class="nn">Alcotest</span><span class="p">.</span><span class="o">(</span><span class="n">check</span> <span class="o">(</span><span class="n">result</span> <span class="n">env_testable</span> <span class="n">error</span><span class="o">))</span>
 </span></span><span class="line"><span class="cl">    <span class="s2">&#34;unify: occurs check failure&#34;</span> <span class="o">(</span><span class="nc">Error</span> <span class="n">expected_error</span><span class="o">)</span> <span class="n">result_env</span>
-</span></span></code></pre></div><p>Notice how we test the negative case above ^</p>
+</span></span></code></pre></div><p>Notice how we test the negative case: <code>result env_testable error</code> checks both that unification fails and that the error message matches.</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification_test.ml *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">test_unify_unifies_nested_functions</span> <span class="bp">()</span> <span class="o">=</span>
@@ -344,9 +347,93 @@ Equality is just an alias for <code>Map.equal Term.equal</code>.</p>
 </span></span><span class="line"><span class="cl">  <span class="nn">Alcotest</span><span class="p">.</span><span class="o">(</span><span class="n">check</span> <span class="o">(</span><span class="n">result</span> <span class="n">env_testable</span> <span class="n">error</span><span class="o">))</span>
 </span></span><span class="line"><span class="cl">    <span class="s2">&#34;unify: nested function unification with variables&#34;</span> <span class="o">(</span><span class="nc">Ok</span> <span class="n">expected_env</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl">    <span class="n">result_env</span>
-</span></span></code></pre></div><p>I also moved <code>Env</code> out of <code>Unification</code> module.
-You can find the remaining tests in the <a href="https://github.com/vyorkin/folderol/blob/main/test/unification_test.ml"  class="external-link" target="_blank" rel="noopener">repository</a>. <br />
-Next time, as we continue through Paulson&rsquo;s paper, I want to focus on term instantiation and inference.</p>
+</span></span></code></pre></div><p>You can find the remaining tests in the <a href="https://github.com/vyorkin/folderol/blob/main/test/unification_test.ml"  class="external-link" target="_blank" rel="noopener">repository</a>.</p>
+<p>With the test harness in place, let&rsquo;s return to unification.</p>
+<h2 id="why-not-unify-quantifiers">
+  Why not unify quantifiers?
+  <a class="heading-link" href="#why-not-unify-quantifiers">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>For now our little theorem prover can unify only atomic formulas (predicates). When we encounter quantifiers, everything gets more interesting. Let&rsquo;s look at an example that Paulson discusses in his paper.</p>
+<p>Why can&rsquo;t we unify \(\exists x.P(x)\) with \(\exists x.P(?a)\) by simply setting
+\(?a\) to \(x\)? <br />
+It seems intuitive at first glance, but it&rsquo;s a trap.</p>
+<p>The problem is scope. In \(\exists x.P(x)\), \(x\) is bound by the quantifier and has no meaning outside it. In \(\exists x.P(?a)\), \(?a\) is a meta-variable that may also occur elsewhere in the proof. Setting \(?a := x\) would make \(?a\) depend on a bound variable that exists only inside this quantifier — a scope violation. It is like confusing two variables with the same name in different lexical scopes:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="k">let</span> <span class="n">x</span> <span class="o">=</span> <span class="n">1</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">f</span> <span class="o">=</span> <span class="k">fun</span> <span class="n">y</span> <span class="o">-&gt;</span> <span class="n">x</span> <span class="o">+</span> <span class="n">y</span> <span class="k">in</span>  <span class="c">(* x refers to x = 1 *)</span>
+</span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">x</span> <span class="o">=</span> <span class="n">2</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl"><span class="n">f</span> <span class="n">0</span>                        <span class="c">(* still returns 1, not 2 *)</span>
+</span></span></code></pre></div><p>Paulson notes that it is easy to make the occurs check reject terms containing &ldquo;loose&rdquo; bound variables. It is much harder to make unification handle quantifiers in general: this leads to higher-order unification, which is undecidable [Huet 1975]. Folderol therefore unifies only atomic formulas. Quantified formulas are handled by the inference rules, which introduce parameters and meta-variables as described earlier.</p>
+<p>This might seem limiting at first, but for an educational theorem prover it is a deliberate and sensible simplification.</p>
+<h2 id="occurs-check">
+  Occurs check
+  <a class="heading-link" href="#occurs-check">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>Do we really need an occurs check? <br />
+Most Prolog implementations omit it by default to go faster, but that can lead to problems — cyclic data structures or non-terminating unification. ISO Prolog provides <code>unify_with_occurs_check/2</code> when sound unification is needed.</p>
+<p>Folderol uses a naive unification algorithm. While it might
+require exponential time in some edge cases, it usually performs
+well enough. Paulson mentions that there is a more sophisticated
+approach by
+<a href="https://dl.acm.org/doi/pdf/10.1145/357162.357169"  class="external-link" target="_blank" rel="noopener">Martelli and
+Montanari (1982)</a>, which safely omits the occurs check through a
+careful sorting of the equations. Their analysis had a profound
+effect on the study of unification, though the algorithm itself is
+mainly of theoretical interest. For our purposes, the naive version
+is enough.</p>
+<h2 id="instantiation-of-terms">
+  Instantiation of Terms
+  <a class="heading-link" href="#instantiation-of-terms">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>In Paulson&rsquo;s <strong>Folderol</strong>, substitutions during unification aren&rsquo;t applied immediately. Instead, they are delayed because it is simply more efficient. Delaying substitutions avoids repeatedly rewriting large terms. Instead, we just pass around the environment from one unification to another, accumulating substitutions as we go.</p>
+<p>Folderol uses environments only during unification. After a successful unification it copies out — or instantiates — the entire proof, applying all substitutions recorded in the environment. Paulson gives two reasons: environments complicate the code, and lookups can be slow.</p>
+<p>Paulson introduces a recursive function, <code>inst_term</code>, that performs the meta-variable substitution:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="k">let</span> <span class="k">rec</span> <span class="n">inst_term</span> <span class="n">env</span> <span class="o">=</span> <span class="k">function</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Function</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">args</span><span class="o">)</span> <span class="o">-&gt;</span>
+</span></span><span class="line"><span class="cl">      <span class="k">let</span> <span class="n">args&#39;</span> <span class="o">=</span> <span class="nn">List</span><span class="p">.</span><span class="n">map</span> <span class="o">~</span><span class="n">f</span><span class="o">:(</span><span class="n">inst_term</span> <span class="n">env</span><span class="o">)</span> <span class="n">args</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">      <span class="nn">Term</span><span class="p">.</span><span class="nc">Function</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">args&#39;</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Param</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">var_names</span><span class="o">)</span> <span class="o">-&gt;</span>
+</span></span><span class="line"><span class="cl">      <span class="k">let</span> <span class="n">vars</span> <span class="o">=</span>
+</span></span><span class="line"><span class="cl">        <span class="n">var_names</span>
+</span></span><span class="line"><span class="cl">        <span class="o">|&gt;</span> <span class="nn">List</span><span class="p">.</span><span class="n">map</span> <span class="o">~</span><span class="n">f</span><span class="o">:(</span><span class="k">fun</span> <span class="n">v</span> <span class="o">-&gt;</span> <span class="n">inst_term</span> <span class="n">env</span> <span class="o">(</span><span class="nn">Term</span><span class="p">.</span><span class="nc">Var</span> <span class="n">v</span><span class="o">))</span>
+</span></span><span class="line"><span class="cl">        <span class="o">|&gt;</span> <span class="nn">List</span><span class="p">.</span><span class="n">fold</span> <span class="o">~</span><span class="n">init</span><span class="o">:</span><span class="bp">[]</span> <span class="o">~</span><span class="n">f</span><span class="o">:</span><span class="nn">Term</span><span class="p">.</span><span class="n">variable_names</span>
+</span></span><span class="line"><span class="cl">      <span class="k">in</span>
+</span></span><span class="line"><span class="cl">      <span class="nn">Term</span><span class="p">.</span><span class="nc">Param</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">vars</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Var</span> <span class="n">name</span> <span class="o">-&gt;</span> <span class="o">(</span>
+</span></span><span class="line"><span class="cl">      <span class="k">match</span> <span class="n">find</span> <span class="n">env</span> <span class="n">name</span> <span class="k">with</span>
+</span></span><span class="line"><span class="cl">      <span class="o">|</span> <span class="nc">Some</span> <span class="n">term</span> <span class="o">-&gt;</span> <span class="n">inst_term</span> <span class="n">env</span> <span class="n">term</span>
+</span></span><span class="line"><span class="cl">      <span class="o">|</span> <span class="nc">None</span> <span class="o">-&gt;</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Var</span> <span class="n">name</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="n">term</span> <span class="o">-&gt;</span> <span class="n">term</span>
+</span></span></code></pre></div><p>The <code>Term.Param</code> case instantiates the variables in the parameter&rsquo;s dependency list and collects the resulting variable names; bound variables and other terms are returned unchanged.</p>
+<p>Same with formulas:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="k">let</span> <span class="k">rec</span> <span class="n">inst_formula</span> <span class="n">env</span> <span class="o">=</span> <span class="k">function</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nn">Formula</span><span class="p">.</span><span class="nc">Pred</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">terms</span><span class="o">)</span> <span class="o">-&gt;</span>
+</span></span><span class="line"><span class="cl">      <span class="k">let</span> <span class="n">terms&#39;</span> <span class="o">=</span> <span class="nn">List</span><span class="p">.</span><span class="n">map</span> <span class="o">~</span><span class="n">f</span><span class="o">:(</span><span class="n">inst_term</span> <span class="n">env</span><span class="o">)</span> <span class="n">terms</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">      <span class="nn">Formula</span><span class="p">.</span><span class="nc">Pred</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">terms&#39;</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nn">Formula</span><span class="p">.</span><span class="nc">Conn</span> <span class="o">(</span><span class="n">conn</span><span class="o">,</span> <span class="n">subformulas</span><span class="o">)</span> <span class="o">-&gt;</span>
+</span></span><span class="line"><span class="cl">      <span class="k">let</span> <span class="n">subformulas&#39;</span> <span class="o">=</span> <span class="nn">List</span><span class="p">.</span><span class="n">map</span> <span class="o">~</span><span class="n">f</span><span class="o">:(</span><span class="n">inst_formula</span> <span class="n">env</span><span class="o">)</span> <span class="n">subformulas</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">      <span class="nn">Formula</span><span class="p">.</span><span class="nc">Conn</span> <span class="o">(</span><span class="n">conn</span><span class="o">,</span> <span class="n">subformulas&#39;</span><span class="o">)</span>
+</span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nn">Formula</span><span class="p">.</span><span class="nc">Quant</span> <span class="o">(</span><span class="n">quant</span><span class="o">,</span> <span class="n">var_name</span><span class="o">,</span> <span class="n">body</span><span class="o">)</span> <span class="o">-&gt;</span>
+</span></span><span class="line"><span class="cl">      <span class="k">let</span> <span class="n">body&#39;</span> <span class="o">=</span> <span class="n">inst_formula</span> <span class="n">env</span> <span class="n">body</span> <span class="k">in</span>
+</span></span><span class="line"><span class="cl">      <span class="nn">Formula</span><span class="p">.</span><span class="nc">Quant</span> <span class="o">(</span><span class="n">quant</span><span class="o">,</span> <span class="n">var_name</span><span class="o">,</span> <span class="n">body&#39;</span><span class="o">)</span>
+</span></span></code></pre></div><p>Bound variables are represented separately from meta-variables, so instantiating a formula does not capture them.</p>
+<h2 id="wrapping-up">
+  Wrapping Up
+  <a class="heading-link" href="#wrapping-up">
+    <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
+    <span class="sr-only">Link to heading</span>
+  </a>
+</h2>
+<p>In this post we replaced the inline tests with Alcotest, looked at why Folderol restricts unification to atomic formulas, and saw how the occurs check and delayed substitutions fit together. After a successful unification, the environment is applied to the whole proof through <code>inst_term</code> and <code>inst_formula</code>, producing a proof with all meta-variables instantiated.</p>
+<p>Next we&rsquo;ll move on to the inference rules, where these pieces are used to reduce goals.</p>
 
         
       </div>
@@ -409,11 +496,6 @@ Next time, as we continue through Paulson&rsquo;s paper, I want to focus on term
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

@@ -2,50 +2,67 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://vyorkin.org/de-de/categories/</loc>
+    <loc>https://vyorkin.org/de-de/posts/</loc>
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/categories/"
+                hreflang="en-us"
+                href="https://vyorkin.org/posts/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/categories/"
+                href="https://vyorkin.org/ru-ru/posts/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="de-de"
+                href="https://vyorkin.org/de-de/posts/"
+                />
+  </url><url>
+    <loc>https://vyorkin.org/de-de/categories/</loc>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/categories/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="de-de"
                 href="https://vyorkin.org/de-de/categories/"
                 />
+    <xhtml:link
+                rel="alternate"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/categories/"
+                />
   </url><url>
     <loc>https://vyorkin.org/de-de/series/</loc>
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
+                hreflang="en-us"
                 href="https://vyorkin.org/series/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/series/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="de-de"
                 href="https://vyorkin.org/de-de/series/"
                 />
+    <xhtml:link
+                rel="alternate"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/series/"
+                />
   </url><url>
     <loc>https://vyorkin.org/de-de/tags/</loc>
     <xhtml:link
                 rel="alternate"
-                hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/tags/"
+                hreflang="en-us"
+                href="https://vyorkin.org/tags/"
                 />
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/tags/"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/tags/"
                 />
     <xhtml:link
                 rel="alternate"
@@ -56,13 +73,13 @@
     <loc>https://vyorkin.org/de-de/</loc>
     <xhtml:link
                 rel="alternate"
-                hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/"
+                hreflang="en-us"
+                href="https://vyorkin.org/"
                 />
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/"
                 />
     <xhtml:link
                 rel="alternate"
@@ -73,18 +90,18 @@
     <loc>https://vyorkin.org/de-de/about/</loc>
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
+                hreflang="en-us"
                 href="https://vyorkin.org/about/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/about/"
                 />
     <xhtml:link
                 rel="alternate"
                 hreflang="de-de"
                 href="https://vyorkin.org/de-de/about/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/about/"
                 />
   </url>
 </urlset>

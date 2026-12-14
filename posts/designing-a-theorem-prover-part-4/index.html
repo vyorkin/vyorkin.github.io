@@ -13,43 +13,48 @@
 
 
 <meta name="author" content="Vasiliy Yorkin">
-<meta name="description" content="
+<meta name="description" content="This post continues from
+Part 3, where we introduced
+meta-variables, parameters and their dependencies. Now we start translating
+those ideas into OCaml: first the representation of terms and formulas, then
+abstraction and substitution, the two operations every quantifier rule
+needs.
+
   Terms
   
     
     Link to heading
   
 
-One of the first design steps is choosing how to represent
-terms and formulas. 
-We have 3 kinds of variables – meta-variables, parameters and bound variables.
-
-Meta-variables, which we’ll now simply call “variables,” are represented by names like \(x\), \(y\). 
-Parameters have a name and a list of variables that represent quantifier rule provisos. 
-For bound variables we&rsquo;ll use De Bruijn indexes that
-eliminate all bound variable names. This makes formulas like \(\forall x. \forall y. P(x)\) and \(\forall y. \forall x. P(y)\) equivalent.
-
-What Are De Bruijn Indexes?">
+One of the first design steps is choosing how to represent terms and
+formulas. For terms we need three kinds of variable-like symbols:
+meta-variables, parameters and bound variables.">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 4">
-  <meta name="twitter:description" content="Terms Link to heading One of the first design steps is choosing how to represent terms and formulas. We have 3 kinds of variables – meta-variables, parameters and bound variables.
-Meta-variables, which we’ll now simply call “variables,” are represented by names like \(x\), \(y\). Parameters have a name and a list of variables that represent quantifier rule provisos. For bound variables we’ll use De Bruijn indexes that eliminate all bound variable names. This makes formulas like \(\forall x. \forall y. P(x)\) and \(\forall y. \forall x. P(y)\) equivalent. What Are De Bruijn Indexes?">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 4">
+	<meta name="twitter:description" content="This post continues from Part 3, where we introduced meta-variables, parameters and their dependencies. Now we start translating those ideas into OCaml: first the representation of terms and formulas, then abstraction and substitution, the two operations every quantifier rule needs.
+Terms Link to heading One of the first design steps is choosing how to represent terms and formulas. For terms we need three kinds of variable-like symbols: meta-variables, parameters and bound variables.">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 4">
-  <meta property="og:description" content="Terms Link to heading One of the first design steps is choosing how to represent terms and formulas. We have 3 kinds of variables – meta-variables, parameters and bound variables.
-Meta-variables, which we’ll now simply call “variables,” are represented by names like \(x\), \(y\). Parameters have a name and a list of variables that represent quantifier rule provisos. For bound variables we’ll use De Bruijn indexes that eliminate all bound variable names. This makes formulas like \(\forall x. \forall y. P(x)\) and \(\forall y. \forall x. P(y)\) equivalent. What Are De Bruijn Indexes?">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-11-30T20:36:00+07:00">
-    <meta property="article:modified_time" content="2024-11-30T20:36:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 4">
+	<meta property="og:description" content="This post continues from Part 3, where we introduced meta-variables, parameters and their dependencies. Now we start translating those ideas into OCaml: first the representation of terms and formulas, then abstraction and substitution, the two operations every quantifier rule needs.
+Terms Link to heading One of the first design steps is choosing how to represent terms and formulas. For terms we need three kinds of variable-like symbols: meta-variables, parameters and bound variables.">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-11-30T00:00:00+00:00">
+		<meta property="article:modified_time" content="2024-11-30T00:00:00+00:00">
+		<meta property="article:tag" content="Theorem-Provers">
+		<meta property="article:tag" content="Folderol">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/">
 
 
 
@@ -64,25 +69,30 @@ Meta-variables, which we’ll now simply call “variables,” are represented b
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -129,7 +139,7 @@ Meta-variables, which we’ll now simply call “variables,” are represented b
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -143,10 +153,16 @@ Meta-variables, which we’ll now simply call “variables,” are represented b
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -158,8 +174,6 @@ Meta-variables, which we’ll now simply call “variables,” are represented b
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -198,9 +212,16 @@ Meta-variables, which we’ll now simply call “variables,” are represented b
             </span>
           </div>
           
-          
+          <div class="categories">
+  <i class="fa-solid fa-folder" aria-hidden="true"></i>
+    <a href="https://vyorkin.org/categories/formal-methods/">Formal-Methods</a></div>
+
           <div class="tags">
   <i class="fa-solid fa-tag" aria-hidden="true"></i>
+    <span class="tag">
+      <a href="https://vyorkin.org/tags/theorem-provers/">Theorem-Provers</a>
+    </span>
+      <span class="separator">•</span>
     <span class="tag">
       <a href="https://vyorkin.org/tags/folderol/">Folderol</a>
     </span></div>
@@ -210,50 +231,67 @@ Meta-variables, which we’ll now simply call “variables,” are represented b
 
       <div class="post-content">
         
-        <h2 id="terms">
+        
+        
+          
+        
+        <p>This post continues from
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/" >Part 3</a>, where we introduced
+meta-variables, parameters and their dependencies. Now we start translating
+those ideas into OCaml: first the representation of terms and formulas, then
+abstraction and substitution, the two operations every quantifier rule
+needs.</p>
+<h2 id="terms">
   Terms
   <a class="heading-link" href="#terms">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>One of the first design steps is choosing how to represent
-<strong><strong>terms</strong></strong> and <strong><strong>formulas</strong></strong>. <br />
-We have 3 kinds of variables – <strong><strong>meta-variables</strong></strong>, <strong><strong>parameters</strong></strong> and <strong><strong>bound variables</strong></strong>.</p>
+<p>One of the first design steps is choosing how to represent <strong><strong>terms</strong></strong> and
+<strong><strong>formulas</strong></strong>. For terms we need three kinds of variable-like symbols:
+<strong><strong>meta-variables</strong></strong>, <strong><strong>parameters</strong></strong> and <strong><strong>bound variables</strong></strong>.</p>
 <ol>
-<li><strong><strong>Meta-variables</strong></strong>, which we’ll now simply call “variables,” are represented by names like \(x\), \(y\). <br /></li>
-<li><strong><strong>Parameters</strong></strong> have a name and a list of variables that represent quantifier rule provisos. <br /></li>
-<li>For <strong><strong>bound variables</strong></strong> we&rsquo;ll use <strong><strong>De Bruijn indexes</strong></strong> that
-eliminate all bound variable names. This makes formulas like \(\forall x. \forall y. P(x)\) and \(\forall y. \forall x. P(y)\) equivalent.</li>
+<li><strong><strong>Meta-variables</strong></strong>, which we&rsquo;ll now simply call <strong>variables</strong>, are written
+\(?x\), \(?y\) in prose and stored as the bare name (<code>&quot;x&quot;</code>, <code>&quot;y&quot;</code>) in the
+OCaml string. <br /></li>
+<li><strong><strong>Parameters</strong></strong> have a name and a list of meta-variables that record the
+dependencies of quantifier rule provisos, as in
+\(b[?a_1, \dots, ?a_n]\) (see Part 3). <br /></li>
+<li>For <strong><strong>bound variables</strong></strong> we use <strong><strong>De Bruijn indexes</strong></strong>, which eliminate
+bound variable names. This makes formulas like
+\(\forall x. \forall y. P(x)\) and \(\forall y. \forall x. P(y)\)
+syntactically identical.</li>
 </ol>
 <blockquote class="quote2 quote2-question no-quote"><p><strong>What Are De Bruijn Indexes?</strong></p>
-<p><strong><strong>de Bruijn indexes</strong></strong> are a way to represent variables in expressions without using explicit names. The key Idea is that instead of naming variables like \(x\), \(y\), or \(z\), we number them based on their <strong><strong>distance</strong></strong> (or &ldquo;depth&rdquo;) from the <strong><strong>binding site</strong></strong>. The binding site is where a variable is introduced, such as in a lambda abstraction (\(\lambda\)) or a quantifier (\(\forall\), \(\exists\)). Variables are numbered starting from 0, with 0 referring to the most recently introduced binding. The next binding is 1, and so on.</p>
+<p>In De Bruijn notation a bound variable is replaced by an index that counts
+quantifiers outward from the occurrence: <code>0</code> is the nearest enclosing
+quantifier, <code>1</code> the next one, and so on. The name of a bound variable
+disappears from the representation and is kept only for printing.</p>
+<p>Invariant: <code>Bound i</code> may occur only under at least \(i + 1\) quantifiers.</p>
 <p>Examples of equivalent formulas:</p>
 <ul>
-<li>
-<p>\(\forall x. \forall y. P(x)\) ~ \(\forall \forall P(1)\) (Because \(y\) has depth \(0\) and \(x\) has depth \(1\))</p>
-</li>
-<li>
-<p>\(\forall y. \forall x. P(y)\) ~ \(\forall \forall P(1)\)</p>
-</li>
-<li>
-<p>\(\forall x. \forall y. P(y)\) ~ \(\forall \forall P(0)\)</p>
-</li>
-<li>
-<p>\(\forall x. \forall x. P(x)\) ~ \(\forall \forall P(0)\)</p>
-</li>
-<li>
-<p>\(\exists x. ((\exists y. Q(y)) \land S(x))\) ~ \(\exists((\exists Q(0)) \land S(0))\) - Different variables, same index.</p>
-</li>
-<li>
-<p>\(\forall x. (Q(x) \lor \exists z. R(z, x))\) ~ \(\forall(Q(0) \lor \exists R(0, 1))\) - Same variables, different indices.</p>
-</li>
+<li>\(\forall x. \forall y. P(x) \;\equiv\; \forall \forall P(1)\)
+(inside both quantifiers, \(y\) is index \(0\) and \(x\) is index \(1\))</li>
+<li>\(\forall y. \forall x. P(y) \;\equiv\; \forall \forall P(1)\)</li>
+<li>\(\forall x. \forall y. P(y) \;\equiv\; \forall \forall P(0)\)</li>
+<li>\(\forall x. \forall x. P(x) \;\equiv\; \forall \forall P(0)\)
+(shadowing: the inner binder is the nearest one)</li>
+<li>\(\exists x. ((\exists y. Q(y)) \land S(x)) \;\equiv\; \exists((\exists Q(0)) \land S(0))\)
+(different variables, same index)</li>
+<li>\(\forall x. (Q(x) \lor \exists z. R(z, x)) \;\equiv\; \forall(Q(0) \lor \exists R(0, 1))\)
+(same variable, different indices)</li>
 </ul>
 </blockquote>
 
-<p>We also have a function application, which represented by
-the name of the function paired with the list of its arguments.</p>
-<p>Here is how type definition in OCaml:</p>
+<p>The price of the representation is that indices shift under binders and are
+harder to read than names; that is why the type below still stores a name
+on a quantifier, for printing only.</p>
+<p>We also need function application. It is represented by the function symbol
+paired with the list of its arguments; the arity is just the length of that
+list. A constant can be represented as a function symbol with an empty
+argument list.</p>
+<p>The type definition in OCaml looks like this:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(** term.mli *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">type</span> <span class="n">t</span> <span class="o">=</span>
@@ -264,26 +302,31 @@ the name of the function paired with the list of its arguments.</p>
 </span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nc">Bound</span> <span class="k">of</span> <span class="kt">int</span>  <span class="c">(** Bound variable. *)</span>
 </span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nc">Function</span> <span class="k">of</span> <span class="kt">string</span> <span class="o">*</span> <span class="n">t</span> <span class="kt">list</span>  <span class="c">(** Function application. *)</span>
 </span></span><span class="line"><span class="cl"><span class="o">[@@</span><span class="n">deriving</span> <span class="n">eq</span><span class="o">,</span> <span class="n">show</span><span class="o">]</span>
-</span></span></code></pre></div><h2 id="formulas">
+</span></span></code></pre></div><p>In the code, <code>Var</code> holds a meta-variable (the string stores the bare name),
+<code>Param</code> holds a parameter together with the meta-variables it depends on,
+and <code>Bound</code> holds a De Bruijn index. The derived <code>eq</code> and <code>show</code> are for
+tests and debugging; <code>show</code> prints the raw AST, not human-readable formulas.</p>
+<h2 id="formulas">
   Formulas
   <a class="heading-link" href="#formulas">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>There are 3 kinds of formulas:</p>
+<p>There are three kinds of formulas:</p>
 <p><strong><strong>Predicate / Atomic Formula</strong></strong></p>
 <p>\(P(t_1, \dots, t_n)\) <br />
 Represented by the name and the list of arguments (terms).</p>
 <p><strong><strong>Connective</strong></strong></p>
-<p>\(A \land B, A \lor B, A \rightarrow B, A \leftrightarrow B\), \(\neg A\) <br />
+<p>\(A \land B\), \(A \lor B\), \(A \rightarrow B\), \(A \leftrightarrow B\), \(\neg A\) <br />
 In the examples above \(A\) and \(B\) are formulas. <br />
-We&rsquo;re going to represent this by the connective and the list of subformulas.</p>
+We represent a connective by its name and the list of subformulas.</p>
 <p><strong><strong>Quantified formula</strong></strong></p>
-<p>\(\forall x.A\), \(\exists x. A\) <br />
-Represented by the type of quantifier, the name of bound
-variable and the body. <br />
-Note that we keep the name of a bound variable only for showing results, since we use De Bruijn notation.</p>
+<p>\(\forall x. P\), \(\exists x. P\) <br />
+Represented by the type of the quantifier, the name of the bound variable
+and the body. <br />
+Note that we keep the name of the bound variable only for printing, since
+the occurrence inside the body is a De Bruijn index.</p>
 <p>This leads to the following type definition in OCaml:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(** formula.mli *)</span>
 </span></span><span class="line"><span class="cl">
@@ -299,30 +342,65 @@ Note that we keep the name of a bound variable only for showing results, since w
 </span></span></span><span class="line"><span class="cl"><span class="c">      Represented by the type of quantifier,
 </span></span></span><span class="line"><span class="cl"><span class="c">      the name of bound variable (used only for printing) and the body. *)</span>
 </span></span><span class="line"><span class="cl"><span class="o">[@@</span><span class="n">deriving</span> <span class="n">eq</span><span class="o">,</span> <span class="n">show</span><span class="o">]</span>
-</span></span></code></pre></div><h2 id="abstraction-and-substitution">
+</span></span></code></pre></div><p>Connectives and quantifiers are plain strings for now. Nothing prevents
+building a malformed formula such as a conjunction with one subformula or a
+negation with two; in
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/" >Part 5</a> we replace these
+strings with proper sum types.</p>
+<p>One more caveat: the derived <code>eq</code> compares the stored name of a quantifier&rsquo;s
+bound variable, even though that name is only printing metadata. Since the
+whole point of De Bruijn indexes is that
+\(\forall x. P(x)\) and \(\forall y. P(y)\) are the same formula, equality
+should eventually ignore the name (or the AST should not store it at all).
+We will address that when we separate formulas from their printer.</p>
+<h2 id="abstraction-and-substitution">
   Abstraction and Substitution
   <a class="heading-link" href="#abstraction-and-substitution">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>We need an abstraction because, in de Bruijn notation, no formula should contain free variables. If \(x\) is a free variable in \(A\), we cannot simply make it quantified by attaching \(\forall x\). Instead, we use an abstraction. Abstraction replaces occurrences of \(t\) by a bound variable. if \(A\) is a formula, \(t\) is a term, and \(x\) is a bound variable not present in \(A\), then \(\forall x. A [x/t]\) and \(\exists x. A [x/t]\) are formulas.</p>
+<p>In De Bruijn notation no <code>Bound i</code> may occur free: every index must be
+covered by an enclosing quantifier. When a proof rule introduces a new
+quantifier over a subformula that mentions a term \(t\) (a parameter or a
+meta-variable), the bound variables <strong>inside</strong> the formula are already
+indexes, and \(t\) itself has no name to bind. We instead replace every
+occurrence of \(t\) by a fresh <code>Bound</code> index that points at the new binder.</p>
+<p>Because the index depends on how many quantifiers already enclose the
+occurrence, the operation is defined with a depth parameter <code>ix</code>: at the top
+level <code>ix</code> is <code>0</code>, and under each quantifier it increases by one. If \(A\) is
+a formula, \(t\) is a term, and \(x\) is a fresh name for printing, then
+\(\forall x. \mathrm{abstract}(A, t)\) and
+\(\exists x. \mathrm{abstract}(A, t)\) are formulas whenever the new index is
+well-formed.</p>
 <p><strong><strong>Example</strong></strong></p>
-<p>Abstract \(\forall z. R(z, a) \leftrightarrow P(a)\) over \(a\) to get \(\exists x. (\forall z. R(z, x)) \leftrightarrow P(x)\).</p>
-<p><strong><strong>Step 1</strong></strong> (abstract):
-\[
-abs(0)[\forall R(0, a) \leftrightarrow P(a)] = \\
-abs(0)[\forall R(0, a) \leftrightarrow abs(0)[P(a)]] = \\
-(\forall abs(1)[R(0, a)] \leftrightarrow P(0)) = \\
+<p>Abstract \(\forall z. R(z, a) \leftrightarrow P(a)\) over \(a\) to get
+\(\exists x. ((\forall z. R(z, x)) \leftrightarrow P(x))\).</p>
+<p><strong><strong>Step 1</strong></strong> (abstract over \(a\)):</p>
+<p>\[
+\mathrm{abs}(0)[\forall R(0, a) \leftrightarrow P(a)] = \\
+\mathrm{abs}(0)[\forall R(0, a)] \leftrightarrow \mathrm{abs}(0)[P(a)] \quad (\text{Conn}) = \\
+\forall \mathrm{abs}(1)[R(0, a)] \leftrightarrow P(0) \quad (\text{Quant}) = \\
 (\forall R(0, 1)) \leftrightarrow P(0)
 \]</p>
-<p><strong><strong>Step 2</strong></strong> (attach \(\exists\) quantifier):
-\[
-\exists (\forall R(0, 1)) \leftrightarrow P(0)
+<p>Under the quantifier \(\forall z\) the existing index \(0\) stays unchanged,
+while the depth becomes \(1\), so the parameter \(a\) becomes <code>Bound 1</code> and
+refers to the new binder outside \(\forall z\).</p>
+<p><strong><strong>Step 2</strong></strong> (attach the \(\exists\) quantifier):</p>
+<p>\[
+\exists x. \bigl((\forall z. R(z, x)) \leftrightarrow P(x)\bigr)
 \]</p>
-<p>We need substitution as well to replace occurrences of the bound
-variable by \(t\). <br />
-So basically it does the opposite thing.</p>
+<p>The intermediate result of Step 1 has a free <code>Bound 0</code> until the quantifier
+is attached; <code>abstract</code> is therefore only well-formed together with the
+<code>Quant</code> node that immediately wraps it.</p>
+<p>We also need substitution, to replace occurrences of a bound variable by a
+term \(t\): it instantiates the outermost quantifier. It is not just the
+reverse of abstraction, because it removes a binder: its traversal starts
+at depth <code>0</code> and increments the index under each quantifier, replacing
+<code>Bound ix</code> by \(t\). In our current use \(t\) contains only meta-variables,
+parameters and function symbols, so no index shifting is needed; if \(t\)
+could itself contain <code>Bound</code> indexes, they would have to be shifted to
+avoid capture.</p>
 <h2 id="implementation">
   Implementation
   <a class="heading-link" href="#implementation">
@@ -330,7 +408,7 @@ So basically it does the opposite thing.</p>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>For now my <code>dune</code> file have only a few dependencies:</p>
+<p>For now my <code>dune</code> file has only a few dependencies:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="o">(</span><span class="n">library</span>
 </span></span><span class="line"><span class="cl"> <span class="o">(</span><span class="n">name</span> <span class="n">folderol</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl"> <span class="o">(</span><span class="n">inline_tests</span><span class="o">)</span>
@@ -338,10 +416,10 @@ So basically it does the opposite thing.</p>
 </span></span><span class="line"><span class="cl"> <span class="o">(</span><span class="n">preprocess</span> <span class="o">(</span><span class="n">pps</span> <span class="n">ppx_deriving</span><span class="o">.</span><span class="n">show</span> <span class="n">ppx_deriving</span><span class="o">.</span><span class="n">eq</span> <span class="n">ppx_inline_test</span><span class="o">)))</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="o">(</span><span class="n">env</span> <span class="o">(</span><span class="n">dev</span> <span class="o">(</span><span class="n">flags</span> <span class="o">(:</span><span class="n">standard</span> <span class="o">-</span><span class="n">warn</span><span class="o">-</span><span class="n">error</span> <span class="o">-</span><span class="nc">A</span><span class="o">))))</span>
-</span></span></code></pre></div><p>I added one extra dependency <code>ppx_inline_test</code> which is used for
-testing.</p>
-<p>In OCaml the type signatures for <code>abstract</code> and
-<code>subst_bound_var</code> functions might look like :</p>
+</span></span></code></pre></div><p>The one extra dependency for testing is <code>ppx_inline_test</code>, which is used
+together with <code>(inline_tests)</code>; inline tests run with <code>dune runtest</code>.</p>
+<p>In OCaml, the signatures for <code>abstract</code> and <code>subst_bound_var</code> might look
+like this:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(** formula.mli *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">abstract</span> <span class="o">:</span> <span class="nn">Term</span><span class="p">.</span><span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span>
@@ -349,7 +427,11 @@ testing.</p>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">subst_bound_var</span> <span class="o">:</span> <span class="nn">Term</span><span class="p">.</span><span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span>
 </span></span><span class="line"><span class="cl"><span class="c">(** Replaces occurences of a bound variable by [Term.t]. *)</span>
-</span></span></code></pre></div><p>And the implementation:</p>
+</span></span></code></pre></div><p><code>abstract</code> replaces every occurrence of the given term with a <code>Bound</code> index
+at the current depth, so the result is meant to be wrapped in a <code>Quant</code>
+node. <code>subst_bound_var</code> instantiates the outermost binder with the given
+term.</p>
+<p>And the implementation:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(** formula.ml *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">abstract</span> <span class="n">term</span> <span class="n">formula</span> <span class="o">=</span>
@@ -371,7 +453,13 @@ testing.</p>
 </span></span><span class="line"><span class="cl">        <span class="nc">Quant</span> <span class="o">(</span><span class="n">quantifier</span><span class="o">,</span> <span class="n">var_name</span><span class="o">,</span> <span class="n">subst</span> <span class="o">(</span><span class="n">ix</span> <span class="o">+</span> <span class="n">1</span><span class="o">)</span> <span class="n">body</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl">  <span class="k">in</span>
 </span></span><span class="line"><span class="cl">  <span class="n">subst</span> <span class="n">0</span> <span class="n">formula</span>
-</span></span></code></pre></div><p>Notice that we use an extra function to recursively traverse the given term and replace all occurrences of the specified term with a new one:</p>
+</span></span></code></pre></div><p>Both functions share the same traversal; only the action on predicate
+arguments differs. The depth parameter <code>ix</code> is the current number of
+enclosing quantifiers, which is why it starts at <code>0</code> and becomes <code>ix + 1</code>
+under <code>Quant</code>: inside one binder a term is replaced by <code>Bound 1</code>, inside
+two by <code>Bound 2</code>, and so on.</p>
+<p>Notice that we use an extra function to recursively traverse the given term
+and replace all occurrences of the specified term with a new one:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(** term.mli *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="k">val</span> <span class="n">replace</span> <span class="o">:</span> <span class="n">t</span> <span class="o">*</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span> <span class="o">-&gt;</span> <span class="n">t</span>
@@ -393,8 +481,11 @@ testing.</p>
 </span></span><span class="line"><span class="cl">    <span class="o">|</span> <span class="nc">Function</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="n">args</span><span class="o">)</span> <span class="o">-&gt;</span>
 </span></span><span class="line"><span class="cl">        <span class="nc">Function</span> <span class="o">(</span><span class="n">name</span><span class="o">,</span> <span class="nn">List</span><span class="p">.</span><span class="n">map</span> <span class="n">args</span> <span class="o">~</span><span class="n">f</span><span class="o">:(</span><span class="n">replace</span> <span class="o">(</span><span class="n">old_term</span><span class="o">,</span> <span class="n">new_term</span><span class="o">)))</span>
 </span></span><span class="line"><span class="cl">    <span class="o">|</span> <span class="o">_</span> <span class="o">-&gt;</span> <span class="n">term</span>
-</span></span></code></pre></div><p>I added 8 basic &ldquo;inline&rdquo; tests to ensure everything functions as
-expected. Here&rsquo;s an example test:</p>
+</span></span></code></pre></div><p><code>replace</code> only needs to recurse into <code>Function</code>, because the other
+constructors contain no subterms. When <code>old_term</code> does not occur in <code>term</code>,
+the result is structurally equal to the original term.</p>
+<p>I added 8 basic &ldquo;inline&rdquo; tests to ensure everything functions as expected.
+Here&rsquo;s an example test:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="k">let</span><span class="o">%</span><span class="n">test</span> <span class="s2">&#34;abstract with nested formula&#34;</span> <span class="o">=</span>
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">term</span> <span class="o">=</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Var</span> <span class="s2">&#34;x&#34;</span> <span class="k">in</span>
 </span></span><span class="line"><span class="cl"><span class="k">let</span> <span class="n">formula</span> <span class="o">=</span>
@@ -414,7 +505,13 @@ expected. Here&rsquo;s an example test:</p>
 </span></span><span class="line"><span class="cl">      <span class="o">]</span> <span class="o">)</span>
 </span></span><span class="line"><span class="cl"><span class="k">in</span>
 </span></span><span class="line"><span class="cl"><span class="n">expected</span> <span class="o">=</span> <span class="n">abstract</span> <span class="n">term</span> <span class="n">formula</span>
-</span></span></code></pre></div><p>That&rsquo;s it for now! Next time, we’ll focus on lexing and parsing formulas.</p>
+</span></span></code></pre></div><p>The test checks that the occurrence outside the quantifier gets index <code>0</code>,
+while the occurrence under \(\forall y\) gets index <code>1</code>. It is also the reason
+the \(\forall y\) step of <code>abstract</code> increments <code>ix</code>.</p>
+<p>That&rsquo;s it for now! In
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/" >Part 5</a>, we will replace
+connectives and quantifiers with proper sum types and move on to lexing and
+parsing formulas.</p>
 
         
       </div>
@@ -422,6 +519,14 @@ expected. Here&rsquo;s an example test:</p>
 
       <footer>
         
+
+<section class="see-also">
+  
+    
+    
+    
+  
+</section>
 
 
         
@@ -477,11 +582,6 @@ expected. Here&rsquo;s an example test:</p>
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

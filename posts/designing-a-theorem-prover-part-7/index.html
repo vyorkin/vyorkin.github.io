@@ -13,37 +13,40 @@
 
 
 <meta name="author" content="Vasiliy Yorkin">
-<meta name="description" content="
+<meta name="description" content="This post continues from Part 6, where we described the unification algorithm together with the occurs and dependency checks. Here we implement the same algorithm in OCaml. Instead of applying a substitution to the equations after every step, we keep it lazily in an environment and resolve meta-variables on demand.
+The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the repository.
+
+
+
   Environment
   
     
     Link to heading
   
 
-Our unification algorithm maintains the environment which is
-defined like this: 
-\(\{(?a_1, t_1), \dots, (?a_k, t_k) \}\), where \(\forall i: a_i \neq t_i\)
-We will evaluate each term in this env and replace meta-variable \(?a_i\) with \(t_i\) when necessary. When we encounter an \(?a_i\) we will do the replacement and work with \(t_i\) recursively. This process will eventually stop, as the occurs check prevents loops such as \({(?b, f (?a)), (?a, g(?b))}\).">
+Our unification algorithm maintains an environment: a partial substitution mapping meta-variables to terms:
+\[\{(?a_1, t_1), \dots, (?a_k, t_k)\},\]
+where for every binding, \(?a_i\) does not occur in \(t_i\). (The occurs check guarantees this condition; it is stronger than merely requiring \(?a_i \neq t_i\).)">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 7">
-  <meta name="twitter:description" content="Environment Link to heading Our unification algorithm maintains the environment which is defined like this: \(\{(?a_1, t_1), \dots, (?a_k, t_k) \}\), where \(\forall i: a_i \neq t_i\)
-We will evaluate each term in this env and replace meta-variable \(?a_i\) with \(t_i\) when necessary. When we encounter an \(?a_i\) we will do the replacement and work with \(t_i\) recursively. This process will eventually stop, as the occurs check prevents loops such as \({(?b, f (?a)), (?a, g(?b))}\).">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 7">
+	<meta name="twitter:description" content="This post continues from Part 6, where we described the unification algorithm together with the occurs and dependency checks. Here we implement the same algorithm in OCaml. Instead of applying a substitution to the equations after every step, we keep it lazily in an environment and resolve meta-variables on demand.
+The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the repository. Environment Link to heading Our unification algorithm maintains an environment: a partial substitution mapping meta-variables to terms: \[\{(?a_1, t_1), \dots, (?a_k, t_k)\},\] where for every binding, \(?a_i\) does not occur in \(t_i\). (The occurs check guarantees this condition; it is stronger than merely requiring \(?a_i \neq t_i\).)">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-7/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 7">
-  <meta property="og:description" content="Environment Link to heading Our unification algorithm maintains the environment which is defined like this: \(\{(?a_1, t_1), \dots, (?a_k, t_k) \}\), where \(\forall i: a_i \neq t_i\)
-We will evaluate each term in this env and replace meta-variable \(?a_i\) with \(t_i\) when necessary. When we encounter an \(?a_i\) we will do the replacement and work with \(t_i\) recursively. This process will eventually stop, as the occurs check prevents loops such as \({(?b, f (?a)), (?a, g(?b))}\).">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-12-26T18:03:00+07:00">
-    <meta property="article:modified_time" content="2024-12-26T18:03:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 7">
+	<meta property="og:description" content="This post continues from Part 6, where we described the unification algorithm together with the occurs and dependency checks. Here we implement the same algorithm in OCaml. Instead of applying a substitution to the equations after every step, we keep it lazily in an environment and resolve meta-variables on demand.
+The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the repository. Environment Link to heading Our unification algorithm maintains an environment: a partial substitution mapping meta-variables to terms: \[\{(?a_1, t_1), \dots, (?a_k, t_k)\},\] where for every binding, \(?a_i\) does not occur in \(t_i\). (The occurs check guarantees this condition; it is stronger than merely requiring \(?a_i \neq t_i\).)">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-12-26T18:03:00+07:00">
+		<meta property="article:modified_time" content="2024-12-26T18:03:00+07:00">
+		<meta property="article:tag" content="Folderol">
 
 
 
@@ -58,25 +61,30 @@ We will evaluate each term in this env and replace meta-variable \(?a_i\) with \
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -123,7 +131,7 @@ We will evaluate each term in this env and replace meta-variable \(?a_i\) with \
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -137,10 +145,16 @@ We will evaluate each term in this env and replace meta-variable \(?a_i\) with \
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -152,8 +166,6 @@ We will evaluate each term in this env and replace meta-variable \(?a_i\) with \
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -204,18 +216,26 @@ We will evaluate each term in this env and replace meta-variable \(?a_i\) with \
 
       <div class="post-content">
         
-        <h2 id="environment">
+        
+        
+          
+        
+        <p>This post continues from <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/" >Part 6</a>, where we described the unification algorithm together with the occurs and dependency checks. Here we implement the same algorithm in OCaml. Instead of applying a substitution to the equations after every step, we keep it lazily in an environment and resolve meta-variables on demand.</p>
+<blockquote class="quote2 quote2-note no-quote">The OCaml snippets in this post are kept as they were originally published. The current version of the code lives in the <a href="https://github.com/vyorkin/folderol/blob/main/lib/unification.ml"  class="external-link" target="_blank" rel="noopener">repository</a>.
+</blockquote>
+
+<h2 id="environment">
   Environment
   <a class="heading-link" href="#environment">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>Our unification algorithm maintains the environment which is
-defined like this: <br />
-\(\{(?a_1, t_1), \dots, (?a_k, t_k) \}\), where \(\forall i: a_i \neq t_i\)</p>
-<p>We will evaluate each term in this env and replace meta-variable \(?a_i\) with \(t_i\) when necessary. When we encounter an \(?a_i\) we will do the replacement and work with \(t_i\) recursively. This process will eventually stop, as the occurs check prevents loops such as \({(?b, f (?a)), (?a, g(?b))}\).</p>
-<p>In code we&rsquo;ll represent environment as <code>Base.Map.t</code></p>
+<p>Our unification algorithm maintains an environment: a partial substitution mapping meta-variables to terms:
+\[\{(?a_1, t_1), \dots, (?a_k, t_k)\},\]
+where for every binding, \(?a_i\) does not occur in \(t_i\). (The occurs check guarantees this condition; it is stronger than merely requiring \(?a_i \neq t_i\).)</p>
+<p>We resolve terms in this environment on demand. When unification encounters a meta-variable \(?a_i\), we look up its binding and replace \(?a_i\) with \(t_i\). The <code>chase_var</code> function follows chains of variable-to-variable bindings such as \(?a \mapsto ?b \mapsto t\); variables nested inside function or parameter arguments are resolved later, when <code>unify_term</code> recurses into those arguments. Because the occurs check forbids binding a meta-variable to a term that contains it (directly or through the environment), the environment is acyclic and chasing variable bindings always terminates. For example, it forbids a binding such as \(?a \mapsto f(?a)\) and the cyclic pair \(\{(?b, f(?a)), (?a, g(?b))\}\).</p>
+<p>In code we&rsquo;ll represent the environment as <code>Base.Map.t</code>.</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
 </span></span><span class="line"><span class="cl"><span class="k">module</span> <span class="nc">Env</span> <span class="o">=</span> <span class="k">struct</span>
 </span></span><span class="line"><span class="cl">  <span class="k">open</span> <span class="nc">Base</span>
@@ -284,9 +304,10 @@ defined like this: <br />
 </span></span></span><span class="line"><span class="cl"><span class="c">    | Error msg -&gt; (* Handle unification failure *)
 </span></span></span><span class="line"><span class="cl"><span class="c">  ]}
 </span></span></span><span class="line"><span class="cl"><span class="c">*)</span>
-</span></span></code></pre></div><p>We&rsquo;ll do the \(?a \mapsto term\) (<code>meta-variable -&gt; term</code>)
-replacement by calling function <br />
-<code>chase_var: Env.t -&gt; Term.t -&gt; Term.t</code>:</p>
+</span></span></code></pre></div><p>The <code>Unification</code> interface exports only <code>Env</code> and <code>unify</code>; the remaining functions below are internal helpers defined in the same recursive group in <code>unification.ml</code>.</p>
+<p>We resolve a meta-variable to its binding by calling: <br />
+<code>chase_var: Env.t -&gt; Term.t -&gt; Term.t</code> <br />
+(The keys in the environment are bare strings, so the meta-variable \(?a\) is stored under the key <code>&quot;a&quot;</code>.)</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c">(** Resolves the given term (if it is a variable)
@@ -337,9 +358,9 @@ replacement by calling function <br />
 </span></span><span class="line"><span class="cl">        <span class="o">(</span><span class="nn">Printf</span><span class="p">.</span><span class="n">sprintf</span>
 </span></span><span class="line"><span class="cl">           <span class="s2">&#34;Only atomic formulas (predicates) are supported. Given: %s and %s&#34;</span>
 </span></span><span class="line"><span class="cl">           <span class="o">(</span><span class="nn">Formula</span><span class="p">.</span><span class="n">to_string</span> <span class="n">f1</span><span class="o">)</span> <span class="o">(</span><span class="nn">Formula</span><span class="p">.</span><span class="n">to_string</span> <span class="n">f2</span><span class="o">))</span>
-</span></span></code></pre></div><p>As you can see If the predicates <code>p1</code> and <code>p2</code> of <code>f1</code> and <code>f2</code>
-are the same, we call the <code>unify_terms</code> to unify their terms
-<code>ts</code> and <code>us</code>. Here is how <code>unify_terms</code> looks like: <br />
+</span></span></code></pre></div><p>As you can see, if the predicates <code>p1</code> and <code>p2</code> of <code>f1</code> and <code>f2</code>
+are the same, we call <code>unify_terms</code> to unify their terms
+<code>ts</code> and <code>us</code>. Here is what <code>unify_terms</code> looks like: <br />
 <code>val unify_terms : Env.t -&gt; Term.t list * Term.t list -&gt; (Env.t, string) result</code></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
 </span></span><span class="line"><span class="cl">
@@ -352,13 +373,13 @@ are the same, we call the <code>unify_terms</code> to unify their terms
 </span></span><span class="line"><span class="cl">      <span class="k">let</span><span class="o">%</span><span class="n">bind</span> <span class="n">env&#39;</span> <span class="o">=</span> <span class="n">unify_term</span> <span class="n">env</span> <span class="o">(</span><span class="n">t</span><span class="o">,</span> <span class="n">u</span><span class="o">)</span> <span class="k">in</span>
 </span></span><span class="line"><span class="cl">      <span class="n">unify_terms</span> <span class="n">env&#39;</span> <span class="o">(</span><span class="n">ts</span><span class="o">,</span> <span class="n">us</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="o">_,</span> <span class="o">_</span> <span class="o">-&gt;</span> <span class="nc">Error</span> <span class="s2">&#34;Lists of terms have different length&#34;</span>
-</span></span></code></pre></div><p>The <code>unify_terms</code> function unifies (recursively) two lists of terms (<code>ts</code> and <code>us</code>) within a given <code>env</code>:</p>
+</span></span></code></pre></div><p>The <code>unify_terms</code> function recursively unifies two lists of terms (<code>ts</code> and <code>us</code>) within a given <code>env</code>:</p>
 <ul>
-<li>If both lists are empty, then unification is successful and it returns the current <code>env</code>.</li>
-<li>If the lists have the same length, it processes each pair of terms by calling the <code>unify_term</code> and updating the environment as it goes.</li>
+<li>If both lists are empty, unification succeeds and returns the current <code>env</code>.</li>
+<li>If both lists are non-empty, it unifies their heads with <code>unify_term</code> and recurses on the tails, threading the updated environment.</li>
 <li>If the lists have different lengths, it returns an error.</li>
 </ul>
-<p>At the beginning we open the <code>Base.Result.Let_syntax</code>. That&rsquo;s because we&rsquo;re using <a href="https://github.com/janestreet/ppx_let"  class="external-link" target="_blank" rel="noopener">ppx_let</a> (monadic let-bindings) to simplify things a bit by propagating errors during unification.</p>
+<p>Inside <code>unify_terms</code> we open <code>Base.Result.Let_syntax</code>. That&rsquo;s because we&rsquo;re using <a href="https://github.com/janestreet/ppx_let"  class="external-link" target="_blank" rel="noopener">ppx_let</a> (monadic let-bindings) to simplify things a bit by propagating errors during unification.</p>
 <p>Next comes the <code>unify_term</code> function: <br />
 <code>val unify_term : Env.t -&gt; Term.t * Term.t -&gt; (Env.t, string) result</code></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
@@ -381,16 +402,16 @@ are the same, we call the <code>unify_terms</code> to unify their terms
 </span></span><span class="line"><span class="cl">      <span class="nc">Error</span>
 </span></span><span class="line"><span class="cl">        <span class="o">(</span><span class="nn">Printf</span><span class="p">.</span><span class="n">sprintf</span> <span class="s2">&#34;Can not unify terms %s and %s&#34;</span> <span class="o">(</span><span class="nn">Term</span><span class="p">.</span><span class="n">to_string</span> <span class="n">t</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl">           <span class="o">(</span><span class="nn">Term</span><span class="p">.</span><span class="n">to_string</span> <span class="n">u</span><span class="o">))</span>
-</span></span></code></pre></div><p>It attempts to unify two terms, <code>t</code> and <code>u</code> using the given <code>env</code>.
+</span></span></code></pre></div><p>It attempts to unify two terms, <code>t</code> and <code>u</code>, using the given <code>env</code>.
 Here&rsquo;s how it does that:</p>
 <ul>
 <li>If one term is a meta-variable (<code>Term.Var</code>) and the other is any term, it resolves the meta-variable using <code>chase_var</code> and delegates to <code>unify_var</code> for unification.</li>
-<li>If both terms are parameters (<code>Term.Param</code>), it compares their names. If the names are the same, then unification succeeds (and we leave the <code>env</code> as is), otherwise they can not be unified so we return an error.</li>
-<li>If both terms are functions (<code>Term.Function</code>), it checks if their names match. When names match, it recursively unifies their argument lists using <code>unify_terms</code>, otherwise it returns an error.</li>
+<li>If both terms are parameters (<code>Term.Param</code>), it compares their names. If the names are the same, then unification succeeds (and we leave the <code>env</code> as is); otherwise they cannot be unified and we return an error. In this snapshot the dependency list stored with a parameter is not compared here; it is walked by <code>occurs_in</code> below.</li>
+<li>If both terms are functions (<code>Term.Function</code>), it checks if their names match. When names match, it recursively unifies their argument lists using <code>unify_terms</code>; otherwise it returns an error.</li>
 <li>For any other combination of terms, unification fails, returning an error with a detailed message.</li>
 </ul>
 <p>We already discussed the <code>chase_var</code> function, so now let&rsquo;s have
-a look at the <code>unify_var</code> that has the following signature: <br /></p>
+a look at <code>unify_var</code>, which has the following signature: <br /></p>
 <p><code>val unify_var : Env.t -&gt; Term.t * Term.t -&gt; (Env.t, string) result</code></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
 </span></span><span class="line"><span class="cl">
@@ -407,9 +428,10 @@ a look at the <code>unify_var</code> that has the following signature: <br /></p
 <ul>
 <li>If the meta-variable and the term are the same, unification is trivial, and it returns the current environment unchanged.</li>
 <li>If the meta-variable occurs within the term (directly or indirectly, e.g., through references in the environment), it returns an error, as unification would create a cyclic dependency.</li>
-<li>If the meta-variable does not occur in the term, it adds the <code>meta-variable -&gt; term</code> mapping to the environment</li>
-<li>For any other combination of terms, it delegates to <code>unify_term</code></li>
+<li>If the meta-variable does not occur in the term, it adds the <code>meta-variable -&gt; term</code> mapping to the environment.</li>
+<li>For any other combination of terms, it delegates to <code>unify_term</code>.</li>
 </ul>
+<p>In Part 6 the occurs check and the dependency check were described separately. Here <code>occurs_in</code> combines them: when it encounters a <code>Term.Param</code>, it also walks the list of meta-variables the parameter depends on, treating each name as an occurrence. Thus a substitution such as \(?c \mapsto b[?c]\) is rejected by the same traversal.</p>
 <p><strong>Occurs check</strong>:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-ocaml" data-lang="ocaml"><span class="line"><span class="cl"><span class="c">(* unification.ml *)</span>
 </span></span><span class="line"><span class="cl">
@@ -525,8 +547,8 @@ a look at the <code>unify_var</code> that has the following signature: <br /></p
 </span></span><span class="line"><span class="cl">      <span class="o">&amp;&amp;</span> <span class="n">z</span> <span class="o">=</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Param</span> <span class="o">(</span><span class="s2">&#34;c&#34;</span><span class="o">,</span> <span class="bp">[]</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl">      <span class="o">&amp;&amp;</span> <span class="n">w</span> <span class="o">=</span> <span class="nn">Term</span><span class="p">.</span><span class="nc">Param</span> <span class="o">(</span><span class="s2">&#34;d&#34;</span><span class="o">,</span> <span class="bp">[]</span><span class="o">)</span>
 </span></span><span class="line"><span class="cl">  <span class="o">|</span> <span class="nc">Error</span> <span class="o">_</span> <span class="o">-&gt;</span> <span class="bp">false</span>
-</span></span></code></pre></div><p>That&rsquo;s it for today. We got a working unification.
-I&rsquo;m not very happy with these inline tests, so before moving forward, I&rsquo;ll probably rewrite them using <code>alcotest</code>.</p>
+</span></span></code></pre></div><p>That&rsquo;s it for today. We got a working unification for atomic formulas: substitutions are stored lazily in an environment, and the occurs check keeps the environment acyclic. The snippets above are a snapshot of the code as originally published; the current version lives in the <a href="https://github.com/vyorkin/folderol/blob/main/lib/unification.ml"  class="external-link" target="_blank" rel="noopener">repository</a>.</p>
+<p>I&rsquo;m not very happy with these inline tests, so before moving forward, I&rsquo;ll probably rewrite them using <code>alcotest</code>.</p>
 <p>Till next time!</p>
 
         
@@ -590,11 +612,6 @@ I&rsquo;m not very happy with these inline tests, so before moving forward, I&rs
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

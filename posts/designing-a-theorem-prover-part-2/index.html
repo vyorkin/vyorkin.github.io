@@ -15,37 +15,40 @@
 <meta name="author" content="Vasiliy Yorkin">
 <meta name="description" content="
 
-  Propositional Logic
+  Backward Proof and Rule Cost
   
     
     Link to heading
   
 
-In this short post we will explore how different proof
-strategies, particularly in backwards reasoning, can impact the
-efficiency of deriving conclusions. At the end, I&rsquo;ll include a
-table of Paulson&rsquo;s rules for the folderol theorem prover.
-Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\leftrightarrow\), and \(\neg\). ">
+In this post we look at how the order in which backward proof rules are
+applied changes the size of the proof. The post ends with a summary of
+folderol&rsquo;s inference rules. See Part 1 for the
+sequent calculus setup and the meaning of a sequent.">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 2">
-  <meta name="twitter:description" content="Propositional Logic Link to heading In this short post we will explore how different proof strategies, particularly in backwards reasoning, can impact the efficiency of deriving conclusions. At the end, I’ll include a table of Paulson’s rules for the folderol theorem prover.
-Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\leftrightarrow\), and \(\neg\).">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 2">
+	<meta name="twitter:description" content="Backward Proof and Rule Cost Link to heading In this post we look at how the order in which backward proof rules are applied changes the size of the proof. The post ends with a summary of folderol’s inference rules. See Part 1 for the sequent calculus setup and the meaning of a sequent.">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 2">
-  <meta property="og:description" content="Propositional Logic Link to heading In this short post we will explore how different proof strategies, particularly in backwards reasoning, can impact the efficiency of deriving conclusions. At the end, I’ll include a table of Paulson’s rules for the folderol theorem prover.
-Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\leftrightarrow\), and \(\neg\).">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-09-09T11:30:00+07:00">
-    <meta property="article:modified_time" content="2024-09-09T11:30:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 2">
+	<meta property="og:description" content="Backward Proof and Rule Cost Link to heading In this post we look at how the order in which backward proof rules are applied changes the size of the proof. The post ends with a summary of folderol’s inference rules. See Part 1 for the sequent calculus setup and the meaning of a sequent.">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-09-08T00:00:00+00:00">
+		<meta property="article:modified_time" content="2024-09-08T00:00:00+00:00">
+		<meta property="article:tag" content="Theorem-Provers">
+		<meta property="article:tag" content="Folderol">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/">
 
 
 
@@ -60,25 +63,30 @@ Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -125,7 +133,7 @@ Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -139,10 +147,16 @@ Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -154,8 +168,6 @@ Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -188,15 +200,22 @@ Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\
           <div class="date">
             <span class="posted-on">
               <i class="fa-solid fa-calendar" aria-hidden="true"></i>
-              <time datetime="September 9, 2024">
-                September 9, 2024
+              <time datetime="September 8, 2024">
+                September 8, 2024
               </time>
             </span>
           </div>
           
-          
+          <div class="categories">
+  <i class="fa-solid fa-folder" aria-hidden="true"></i>
+    <a href="https://vyorkin.org/categories/formal-methods/">Formal-Methods</a></div>
+
           <div class="tags">
   <i class="fa-solid fa-tag" aria-hidden="true"></i>
+    <span class="tag">
+      <a href="https://vyorkin.org/tags/theorem-provers/">Theorem-Provers</a>
+    </span>
+      <span class="separator">•</span>
     <span class="tag">
       <a href="https://vyorkin.org/tags/folderol/">Folderol</a>
     </span></div>
@@ -206,45 +225,92 @@ Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\
 
       <div class="post-content">
         
+        
+        
+          
+        
         <style>
+.ox-hugo-table.sane-table {
+  overflow-x: auto;
+}
+
+.sane-table table {
+  font-size: 1.5rem;
+  border-collapse: collapse;
+  width: 100%;
+}
+
 .colorscheme-dark .sane-table th,
 .colorscheme-dark .sane-table td,
 .sane-table th,
 .sane-table td {
+  text-align: center !important;
+  padding: 1rem 0.4rem;
   border: 0;
 }
+
+@media (max-width: 640px) {
+  .sane-table table {
+    font-size: 1.2rem;
+  }
+  .sane-table th,
+  .sane-table td {
+    padding: 0.6rem 0.2rem;
+  }
+}
 </style>
-<h2 id="propositional-logic">
-  Propositional Logic
-  <a class="heading-link" href="#propositional-logic">
+<h2 id="backward-proof-and-rule-cost">
+  Backward Proof and Rule Cost
+  <a class="heading-link" href="#backward-proof-and-rule-cost">
     <i class="fa-solid fa-link" aria-hidden="true" title="Link to heading"></i>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In this short post we will explore how different proof
-strategies, particularly in backwards reasoning, can impact the
-efficiency of deriving conclusions. At the end, I&rsquo;ll include a
-table of Paulson&rsquo;s rules for the folderol theorem prover.</p>
-<p>Propositional logic works with the connectives \(\land\), \(\lor\), \(\to\), \(\leftrightarrow\), and \(\neg\). <br /></p>
-<p>Instead of defining \(\neg A\) as \(A \to \bot\), we treat \(\neg\) as a basic operator on its own.</p>
-<p>In backwards proof, we break down complex conclusions step by step.
-The challenge is in choosing the most efficient path through the rules, as some routes can lead to significantly shorter proofs than others.</p>
+<p>In this post we look at how the order in which backward proof rules are
+applied changes the size of the proof. The post ends with a summary of
+folderol&rsquo;s inference rules. See <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/" >Part 1</a> for the
+sequent calculus setup and the meaning of a sequent.</p>
+<p>We use the propositional connectives \(\land\), \(\lor\), \(\rightarrow\),
+\(\leftrightarrow\), and \(\lnot\). Following Paulson, we treat \(\lnot\) as a
+primitive operator rather than defining \(\lnot A\) as \(A \rightarrow \bot\),
+so the rule set needs no rules for \(\bot\).</p>
+<p>In backward proof we start from the goal and break down complex formulas
+step by step. The challenge is choosing which formula to decompose next:
+some choices produce a short proof, while others duplicate work across
+branches.</p>
 <p><strong>Example</strong></p>
-<p>Consider the simple example of proving: \(A \land B \vdash B \land A\).
-Two different proofs below illustrate this.</p>
+<p>Consider the sequent \(A \land B \vdash B \land A\). The two derivations
+below show the difference between the two possible orders of applying the
+rules.</p>
 <p><strong>Proof 1</strong></p>
 <p>\(\displaystyle \cfrac {\cfrac {A, B \vdash B}{A \land B \vdash B} \quad (\land L) \qquad \cfrac {A, B \vdash A}{A \land B \vdash A} \quad (\land L)}{A \land B \vdash B \land A} \quad (\land R)\)</p>
-<p>As you can see, if \(\land R\) is used first then \(\land L\) must be used <em>twice</em>.</p>
+<p>Applying \((\land R)\) first splits the goal into \(A \land B \vdash B\) and
+\(A \land B \vdash A\). Each branch then needs \((\land L)\), so the proof
+contains three rule applications, and \((\land L)\) is used twice.</p>
 <p><strong>Proof 2</strong></p>
 <p>\(\displaystyle \cfrac {\cfrac {A, B \vdash B \qquad A, B \vdash A}{A, B \vdash B \land A} \quad (\land R)}{A \land B \vdash B \land A} \quad (\land L)\)</p>
-<p>The second proof is shorter because we used \(\land L\) first.</p>
-<p>Rules can be chosen to limit subgoal creation. If a goal is a basic sequent, using other rules is pointless. <strong>The cost of a rule is the number of premises</strong>: 1-premise rules are cheaper than 2-premise ones. Therefore in the above example \(\land L\) is cheaper than \(\land R\).</p>
-<p>We will represent a goal in our theorem prover by a list of triples. Each triple includes:</p>
+<p>Applying \((\land L)\) first replaces \(A \land B\) with \(A, B\) on the left;
+a single \((\land R)\) then splits the goal into the basic sequents
+\(A, B \vdash B\) and \(A, B \vdash A\). The proof contains two rule
+applications and performs no duplicated work.</p>
+<p>In backward search, a basic sequent closes a goal immediately, so
+applying further rules to it is pointless. <strong>The cost of a rule is the
+number of premises it creates</strong>: one-premise rules are cheaper than
+two-premise ones. In the example above \((\land L)\) has cost 1 and
+\((\land R)\) has cost 2, so the prover decomposes \(A \land B\) before
+\(B \land A\).</p>
+<p>The prover represents a goal as a list of triples. Each triple stores:</p>
 <ul>
-<li>Formula – Id of the specific formula.</li>
-<li>Side – Indicates whether the formula is on the <em>left</em> side or the <em>right</em> side of the sequent.</li>
-<li>Cost – The &ldquo;cost&rdquo; associated with applying the rule related to this formula.</li>
+<li><strong>Formula</strong> — the formula, or a unique identifier referring to it.</li>
+<li><strong>Side</strong> — whether the formula is on the <em>left</em> side or the <em>right</em> side
+of the sequent.</li>
+<li><strong>Cost</strong> — the number of premises of the rule that would decompose this
+formula (0 if no rule applies).</li>
 </ul>
+<p>For the initial goal \(A \land B \vdash B \land A\), the list contains
+\(A \land B\) on the left with cost 1 and \(B \land A\) on the right with
+cost 2. The prover picks the cheapest formula, applies \((\land L)\), and
+continues with \(A, B \vdash B \land A\).</p>
 <h2 id="rules">
   Rules
   <a class="heading-link" href="#rules">
@@ -252,68 +318,74 @@ Two different proofs below illustrate this.</p>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>Finally here are the summary for our rules of propositional logic and quantifiers.</p>
-<p><strong>Propositional Logic Rules</strong></p>
+<p>For reference, here is a summary of folderol&rsquo;s rules for propositional
+logic and quantifiers. As in <a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/" >Part 1</a>, only the formulas changed by a rule
+are shown; the contexts \(\Gamma\) and \(\Delta\) are left implicit.</p>
+<p><strong>Propositional Rules</strong></p>
 <div class="ox-hugo-table sane-table">
 <table>
-  <thead>
-      <tr>
-          <th>Rule L</th>
-          <th>Rule R</th>
-      </tr>
-  </thead>
-  <tbody>
-      <tr>
-          <td>\(\displaystyle \cfrac {A, B \vdash}{A \land B \vdash} \quad (\land L)\)</td>
-          <td>\(\displaystyle \cfrac {\vdash A \quad \vdash B}{\vdash A \land B} \quad (\land R)\)</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac {A \vdash \quad B \vdash}{A \lor B \vdash} \quad (\lor L)\)</td>
-          <td>\(\displaystyle \cfrac {\vdash A, B}{\vdash A \lor B} \quad (\lor R)\)</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac {\vdash A \quad B \vdash}{A \rightarrow B \vdash} \quad (\rightarrow L)\)</td>
-          <td>\(\displaystyle \cfrac {A \vdash B}{\vdash A \rightarrow B} \quad (\rightarrow R)\)</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac {A, B \vdash \quad \vdash A, B}{A \leftrightarrow B \vdash} \quad (\leftrightarrow L)\)</td>
-          <td>\(\displaystyle \cfrac {A \vdash B \quad B \vdash A}{\vdash A \leftrightarrow B} \quad (\leftrightarrow R)\)</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle \cfrac {\vdash A}{\neg A\vdash} \quad (\neg L)\)</td>
-          <td>\(\displaystyle \cfrac {A \vdash}{\vdash \neg A} \quad (\neg R)\)</td>
-      </tr>
-  </tbody>
+	<thead>
+			<tr>
+					<th>Left rule</th>
+					<th>Right rule</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>\(\displaystyle \cfrac {A, B \vdash}{A \land B \vdash} \quad (\land L)\)</td>
+					<td>\(\displaystyle \cfrac {\vdash A \quad \vdash B}{\vdash A \land B} \quad (\land R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac {A \vdash \quad B \vdash}{A \lor B \vdash} \quad (\lor L)\)</td>
+					<td>\(\displaystyle \cfrac {\vdash A, B}{\vdash A \lor B} \quad (\lor R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac {\vdash A \quad B \vdash}{A \rightarrow B \vdash} \quad (\rightarrow L)\)</td>
+					<td>\(\displaystyle \cfrac {A \vdash B}{\vdash A \rightarrow B} \quad (\rightarrow R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac {A, B \vdash \quad \vdash A, B}{A \leftrightarrow B \vdash} \quad (\leftrightarrow L)\)</td>
+					<td>\(\displaystyle \cfrac {A \vdash B \quad B \vdash A}{\vdash A \leftrightarrow B} \quad (\leftrightarrow R)\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle \cfrac {\vdash A}{\lnot A\vdash} \quad (\lnot L)\)</td>
+					<td>\(\displaystyle \cfrac {A \vdash}{\vdash \lnot A} \quad (\lnot R)\)</td>
+			</tr>
+	</tbody>
 </table>
 </div>
 <p><strong>Quantifier Rules</strong></p>
-<p>Here \(t\) stands for <em>term</em>, \(a\) is a parameter and \(x\) is some
-arbitrary value.</p>
+<p>Here \(t\) is a term, \(x\) is a bound variable, and \(a\) is a fresh parameter.
+The rules \((\forall L)\) and \((\exists R)\) keep the quantified formula in
+the premise: Paulson builds contraction into these rules so the same
+quantified formula can be instantiated again with a different term (see
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/#contraction-and-reusable-quantifiers" >Contraction and Reusable Quantifiers</a>).</p>
 <div class="ox-hugo-table sane-table">
 <table>
-  <thead>
-      <tr>
-          <th>Rule L</th>
-          <th>Rule R</th>
-      </tr>
-  </thead>
-  <tbody>
-      <tr>
-          <td>\(\displaystyle {\cfrac {\forall x.A,A[t/x]\vdash }{\forall x.A\vdash }}\quad (\forall L)\)</td>
-          <td>\(\displaystyle {\cfrac {\vdash A[a/x]}{\vdash \forall x.A}}\quad (\forall R) \star\)</td>
-      </tr>
-      <tr>
-          <td>\(\displaystyle {\cfrac {A[a/x] \vdash}{\exists x.A \vdash}}\quad (\exists L) \star\)</td>
-          <td>\(\displaystyle {\cfrac {\vdash \exists x.A, A[t/x]}{\vdash \exists x.A}}\quad (\exists R)\)</td>
-      </tr>
-  </tbody>
+	<thead>
+			<tr>
+					<th>Left rule</th>
+					<th>Right rule</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>\(\displaystyle {\cfrac {\forall x. A, A[t/x]\vdash }{\forall x. A\vdash }}\quad (\forall L)\)</td>
+					<td>\(\displaystyle {\cfrac {\vdash A[a/x]}{\vdash \forall x. A}}\quad (\forall R) \star\)</td>
+			</tr>
+			<tr>
+					<td>\(\displaystyle {\cfrac {A[a/x] \vdash}{\exists x. A \vdash}}\quad (\exists L) \star\)</td>
+					<td>\(\displaystyle {\cfrac {\vdash \exists x. A, A[t/x]}{\vdash \exists x. A}}\quad (\exists R)\)</td>
+			</tr>
+	</tbody>
 </table>
 </div>
-<blockquote class="quote2 quote2-warning no-quote">\(\star\) Note that in rules \((\exists L)\) and \((\forall R)\) parameter \(a\) must not appear in the conclusion (\(A\)).
+<blockquote class="quote2 quote2-warning no-quote">\(\star\) In rules \((\forall R)\) and \((\exists L)\), the parameter \(a\) must not occur free in \(A\) or in the surrounding context \(\Gamma, \Delta\).
 </blockquote>
 
-<p>In the next post we&rsquo;ll take a brief look at quantifiers and
-unification ;)</p>
+<p>In the next post we look at quantifiers, meta-variables, and unification.
+See you in
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/" >Part 3</a>!</p>
 
         
       </div>
@@ -321,6 +393,14 @@ unification ;)</p>
 
       <footer>
         
+
+<section class="see-also">
+  
+    
+    
+    
+  
+</section>
 
 
         
@@ -376,11 +456,6 @@ unification ;)</p>
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

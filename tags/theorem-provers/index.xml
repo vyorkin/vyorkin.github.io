@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>Theorem-Provers on transcendental kyberautism</title>
+		<link>https://vyorkin.org/tags/theorem-provers/</link>
+		<description>Recent content in Theorem-Provers on transcendental kyberautism</description>
+		<generator>Hugo</generator>
+		<language>en-us</language>
+		
+		
+		
+		
+			<lastBuildDate>Sat, 14 Dec 2024 00:00:00 +0000</lastBuildDate>
+		
+			<atom:link href="https://vyorkin.org/tags/theorem-provers/index.xml" rel="self" type="application/rss+xml" />
+			<item>
+				<title>Designing a Theorem Prover, Part 6</title>
+				<link>https://vyorkin.org/posts/designing-a-theorem-prover-part-6/</link>
+				<pubDate>Sat, 14 Dec 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/designing-a-theorem-prover-part-6/</guid>
+				<description>&lt;h2 id=&#34;unification-and-unifiers&#34;&gt;&#xA;  Unification and Unifiers&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#unification-and-unifiers&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;In &lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-3/#unification&#34; &gt;Part 3&lt;/a&gt; we saw&#xA;where unification is needed: to close a goal, Folderol looks for a&#xA;substitution that makes the two sides of an equation equal. This part spells&#xA;out the unification algorithm and the two checks that keep it sound in the&#xA;presence of quantifier provisos: the &lt;strong&gt;occurs check&lt;/strong&gt; and the &lt;strong&gt;dependency&#xA;check&lt;/strong&gt;. In &lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-7/&#34; &gt;Part 7&lt;/a&gt; we implement&#xA;the same algorithm in OCaml.&lt;/p&gt;</description>
+			</item>
+			<item>
+				<title>Designing a Theorem Prover, Part 5</title>
+				<link>https://vyorkin.org/posts/designing-a-theorem-prover-part-5/</link>
+				<pubDate>Tue, 10 Dec 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/designing-a-theorem-prover-part-5/</guid>
+				<description>&lt;p&gt;This post continues from &lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-4/&#34; &gt;Part 4&lt;/a&gt;, where we represented terms and formulas, abstraction, and substitution. Parsing and pretty-printing sit on the periphery of Paulson&amp;rsquo;s &lt;a href=&#34;https://arxiv.org/abs/cs/9301110&#34;  class=&#34;external-link&#34; target=&#34;_blank&#34; rel=&#34;noopener&#34;&gt;Designing a Theorem Prover&lt;/a&gt;, but a working prover needs them: we have to read formulas and print them back. So let&amp;rsquo;s get started.&lt;/p&gt;&#xA;&lt;h2 id=&#34;refactoring&#34;&gt;&#xA;  Refactoring&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#refactoring&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;Before working on lexing, parsing and pretty-printing, let&amp;rsquo;s refactor our code to introduce more explicit types for logical connectives and quantifiers. We&amp;rsquo;ll start by defining simple sum-types for &lt;code&gt;connective&lt;/code&gt; and &lt;code&gt;quantifier&lt;/code&gt;:&lt;/p&gt;</description>
+			</item>
+			<item>
+				<title>Designing a Theorem Prover, Part 4</title>
+				<link>https://vyorkin.org/posts/designing-a-theorem-prover-part-4/</link>
+				<pubDate>Sat, 30 Nov 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/designing-a-theorem-prover-part-4/</guid>
+				<description>&lt;p&gt;This post continues from&#xA;&lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-3/&#34; &gt;Part 3&lt;/a&gt;, where we introduced&#xA;meta-variables, parameters and their dependencies. Now we start translating&#xA;those ideas into OCaml: first the representation of terms and formulas, then&#xA;abstraction and substitution, the two operations every quantifier rule&#xA;needs.&lt;/p&gt;&#xA;&lt;h2 id=&#34;terms&#34;&gt;&#xA;  Terms&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#terms&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;One of the first design steps is choosing how to represent &lt;strong&gt;&lt;strong&gt;terms&lt;/strong&gt;&lt;/strong&gt; and&#xA;&lt;strong&gt;&lt;strong&gt;formulas&lt;/strong&gt;&lt;/strong&gt;. For terms we need three kinds of variable-like symbols:&#xA;&lt;strong&gt;&lt;strong&gt;meta-variables&lt;/strong&gt;&lt;/strong&gt;, &lt;strong&gt;&lt;strong&gt;parameters&lt;/strong&gt;&lt;/strong&gt; and &lt;strong&gt;&lt;strong&gt;bound variables&lt;/strong&gt;&lt;/strong&gt;.&lt;/p&gt;</description>
+			</item>
+			<item>
+				<title>Designing a Theorem Prover, Part 3</title>
+				<link>https://vyorkin.org/posts/designing-a-theorem-prover-part-3/</link>
+				<pubDate>Sun, 29 Sep 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/designing-a-theorem-prover-part-3/</guid>
+				<description>&lt;h2 id=&#34;quantifiers-and-unification&#34;&gt;&#xA;  Quantifiers and Unification&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#quantifiers-and-unification&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;This post continues from&#xA;&lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-1/&#34; &gt;Part 1&lt;/a&gt; and&#xA;&lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-2/&#34; &gt;Part 2&lt;/a&gt;. In backward proof,&#xA;the quantifier rules \((\forall L)\) and \((\exists R)\) need a term \(t\) whose&#xA;value is not yet known when the rule is applied. We represent such an unknown&#xA;term by a &lt;strong&gt;meta-variable&lt;/strong&gt; and let unification determine it later. The rules&#xA;\((\forall R)\) and \((\exists L)\) instead introduce a fresh &lt;strong&gt;parameter&lt;/strong&gt;, and&#xA;the provisos governing that parameter interact with unification through&#xA;&lt;strong&gt;dependencies&lt;/strong&gt;. This post introduces both mechanisms, shows where naive&#xA;substitution goes wrong, and ends with the rules for legal instantiations.&lt;/p&gt;</description>
+			</item>
+			<item>
+				<title>Forward versus Backward Reasoning</title>
+				<link>https://vyorkin.org/posts/forwards-reasoning-vs-backwards-reasoning/</link>
+				<pubDate>Sat, 21 Sep 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/forwards-reasoning-vs-backwards-reasoning/</guid>
+				<description>&lt;h2 id=&#34;introduction&#34;&gt;&#xA;  Introduction&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#introduction&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;Gentzen&amp;rsquo;s sequent calculus LK is usually presented as a set of inference&#xA;rules. The rules themselves say nothing about the direction in which a proof&#xA;is found: the same derivation can be built from the axioms up to the&#xA;conclusion (&lt;strong&gt;forward reasoning&lt;/strong&gt;) or from the conclusion down to the axioms&#xA;(&lt;strong&gt;backward reasoning&lt;/strong&gt;). This note compares both directions on one small&#xA;example.&lt;/p&gt;</description>
+			</item>
+			<item>
+				<title>Designing a Theorem Prover, Part 2</title>
+				<link>https://vyorkin.org/posts/designing-a-theorem-prover-part-2/</link>
+				<pubDate>Sun, 08 Sep 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/designing-a-theorem-prover-part-2/</guid>
+				<description>&lt;style&gt;&#xA;.ox-hugo-table.sane-table {&#xA;  overflow-x: auto;&#xA;}&#xA;&#xA;.sane-table table {&#xA;  font-size: 1.5rem;&#xA;  border-collapse: collapse;&#xA;  width: 100%;&#xA;}&#xA;&#xA;.colorscheme-dark .sane-table th,&#xA;.colorscheme-dark .sane-table td,&#xA;.sane-table th,&#xA;.sane-table td {&#xA;  text-align: center !important;&#xA;  padding: 1rem 0.4rem;&#xA;  border: 0;&#xA;}&#xA;&#xA;@media (max-width: 640px) {&#xA;  .sane-table table {&#xA;    font-size: 1.2rem;&#xA;  }&#xA;  .sane-table th,&#xA;  .sane-table td {&#xA;    padding: 0.6rem 0.2rem;&#xA;  }&#xA;}&#xA;&lt;/style&gt;&#xA;&lt;h2 id=&#34;backward-proof-and-rule-cost&#34;&gt;&#xA;  Backward Proof and Rule Cost&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#backward-proof-and-rule-cost&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;In this post we look at how the order in which backward proof rules are&#xA;applied changes the size of the proof. The post ends with a summary of&#xA;folderol&amp;rsquo;s inference rules. See &lt;a href=&#34;https://vyorkin.org/posts/designing-a-theorem-prover-part-1/&#34; &gt;Part 1&lt;/a&gt; for the&#xA;sequent calculus setup and the meaning of a sequent.&lt;/p&gt;</description>
+			</item>
+			<item>
+				<title>Designing a Theorem Prover, Part 1</title>
+				<link>https://vyorkin.org/posts/designing-a-theorem-prover-part-1/</link>
+				<pubDate>Tue, 03 Sep 2024 00:00:00 +0000</pubDate>
+				<guid>https://vyorkin.org/posts/designing-a-theorem-prover-part-1/</guid>
+				<description>&lt;style&gt;&#xA;.ox-hugo-table.sane-table {&#xA;  overflow-x: auto;&#xA;}&#xA;&#xA;.sane-table table {&#xA;  font-size: 1.5rem;&#xA;  border-collapse: collapse;&#xA;  width: 100%;&#xA;}&#xA;&#xA;.colorscheme-dark .sane-table th,&#xA;.colorscheme-dark .sane-table td,&#xA;.sane-table th,&#xA;.sane-table td {&#xA;  text-align: center !important;&#xA;  padding: 1rem 0.4rem;&#xA;  border: 0;&#xA;}&#xA;&#xA;@media (max-width: 640px) {&#xA;  .sane-table table {&#xA;    font-size: 1.2rem;&#xA;  }&#xA;  .sane-table th,&#xA;  .sane-table td {&#xA;    padding: 0.6rem 0.2rem;&#xA;  }&#xA;}&#xA;&lt;/style&gt;&#xA;&lt;h2 id=&#34;intro&#34;&gt;&#xA;  Intro&#xA;  &lt;a class=&#34;heading-link&#34; href=&#34;#intro&#34;&gt;&#xA;    &lt;i class=&#34;fa-solid fa-link&#34; aria-hidden=&#34;true&#34; title=&#34;Link to heading&#34;&gt;&lt;/i&gt;&#xA;    &lt;span class=&#34;sr-only&#34;&gt;Link to heading&lt;/span&gt;&#xA;  &lt;/a&gt;&#xA;&lt;/h2&gt;&#xA;&lt;p&gt;In this series, I’ll be working through Paulson’s &lt;strong&gt;Designing a Theorem&#xA;Prover&lt;/strong&gt; (&lt;a href=&#34;https://arxiv.org/abs/cs/9301110&#34;  class=&#34;external-link&#34; target=&#34;_blank&#34; rel=&#34;noopener&#34;&gt;arXiv:cs/9301110&lt;/a&gt;) and using&#xA;its ideas to design a theorem prover in OCaml. The paper describes a small&#xA;prover called &lt;strong&gt;folderol&lt;/strong&gt;, and I will use the same name. Paulson’s original&#xA;is written in Standard ML.&lt;/p&gt;</description>
+			</item>
+	</channel>
+</rss>

@@ -3,7 +3,12 @@
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://vyorkin.org/posts/</loc>
-    <lastmod>2025-01-22T02:28:00+07:00</lastmod>
+    <lastmod>2025-01-08T16:44:00+07:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/posts/"
+                />
     <xhtml:link
                 rel="alternate"
                 hreflang="ru-ru"
@@ -11,18 +16,23 @@
                 />
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/posts/"
+                hreflang="de-de"
+                href="https://vyorkin.org/de-de/posts/"
                 />
   </url><url>
-    <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-9/</loc>
-    <lastmod>2025-01-22T02:28:00+07:00</lastmod>
+    <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-8/</loc>
+    <lastmod>2025-01-08T16:44:00+07:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/tags/folderol/</loc>
-    <lastmod>2025-01-22T02:28:00+07:00</lastmod>
+    <lastmod>2025-01-08T16:44:00+07:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/tags/</loc>
-    <lastmod>2025-01-22T02:28:00+07:00</lastmod>
+    <lastmod>2025-01-08T16:44:00+07:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/tags/"
+                />
     <xhtml:link
                 rel="alternate"
                 hreflang="ru-ru"
@@ -33,14 +43,14 @@
                 hreflang="de-de"
                 href="https://vyorkin.org/de-de/tags/"
                 />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/tags/"
-                />
   </url><url>
     <loc>https://vyorkin.org/</loc>
-    <lastmod>2025-01-22T02:28:00+07:00</lastmod>
+    <lastmod>2025-01-08T16:44:00+07:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/"
+                />
     <xhtml:link
                 rel="alternate"
                 hreflang="ru-ru"
@@ -51,38 +61,75 @@
                 hreflang="de-de"
                 href="https://vyorkin.org/de-de/"
                 />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/"
-                />
-  </url><url>
-    <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-8/</loc>
-    <lastmod>2025-01-08T16:44:00+07:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-7/</loc>
     <lastmod>2024-12-26T18:03:00+07:00</lastmod>
   </url><url>
+    <loc>https://vyorkin.org/categories/</loc>
+    <lastmod>2024-12-14T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/categories/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="de-de"
+                href="https://vyorkin.org/de-de/categories/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/categories/"
+                />
+  </url><url>
+    <loc>https://vyorkin.org/series/designing-a-theorem-prover/</loc>
+    <lastmod>2024-12-14T00:00:00+00:00</lastmod>
+  </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-6/</loc>
-    <lastmod>2024-12-14T22:25:00+07:00</lastmod>
+    <lastmod>2024-12-14T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://vyorkin.org/categories/formal-methods/</loc>
+    <lastmod>2024-12-14T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://vyorkin.org/series/</loc>
+    <lastmod>2024-12-14T00:00:00+00:00</lastmod>
+    <xhtml:link
+                rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/series/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="de-de"
+                href="https://vyorkin.org/de-de/series/"
+                />
+    <xhtml:link
+                rel="alternate"
+                hreflang="ru-ru"
+                href="https://vyorkin.org/ru-ru/series/"
+                />
+  </url><url>
+    <loc>https://vyorkin.org/tags/theorem-provers/</loc>
+    <lastmod>2024-12-14T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-5/</loc>
-    <lastmod>2024-12-10T19:27:00+07:00</lastmod>
+    <lastmod>2024-12-10T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-4/</loc>
-    <lastmod>2024-11-30T20:36:00+07:00</lastmod>
+    <lastmod>2024-11-30T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-3/</loc>
-    <lastmod>2024-09-29T20:19:00+07:00</lastmod>
+    <lastmod>2024-09-29T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/forwards-reasoning-vs-backwards-reasoning/</loc>
-    <lastmod>2024-09-21T19:07:00+03:00</lastmod>
+    <lastmod>2024-09-21T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-2/</loc>
-    <lastmod>2024-09-09T11:30:00+07:00</lastmod>
+    <lastmod>2024-09-08T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/posts/designing-a-theorem-prover-part-1/</loc>
-    <lastmod>2024-09-08T01:02:00+03:00</lastmod>
+    <lastmod>2024-09-03T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://vyorkin.org/tags/blockchain/</loc>
     <lastmod>2022-11-15T12:30:00+03:00</lastmod>
@@ -150,24 +197,6 @@
     <loc>https://vyorkin.org/posts/ctf-walkthrough-ethernaut-3-fallout/</loc>
     <lastmod>2022-07-25T15:53:00+03:00</lastmod>
   </url><url>
-    <loc>https://vyorkin.org/categories/</loc>
-    <lastmod>2022-07-23T00:00:00+00:00</lastmod>
-    <xhtml:link
-                rel="alternate"
-                hreflang="de-de"
-                href="https://vyorkin.org/de-de/categories/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/categories/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/categories/"
-                />
-  </url><url>
     <loc>https://vyorkin.org/categories/ctf/</loc>
     <lastmod>2022-07-23T00:00:00+00:00</lastmod>
   </url><url>
@@ -192,7 +221,7 @@
                 />
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
+                hreflang="en-us"
                 href="https://vyorkin.org/tags/coq/"
                 />
   </url><url>
@@ -220,7 +249,7 @@
                 />
     <xhtml:link
                 rel="alternate"
-                hreflang="en"
+                hreflang="en-us"
                 href="https://vyorkin.org/tags/ocaml/"
                 />
   </url><url>
@@ -257,6 +286,11 @@
     <loc>https://vyorkin.org/about/</loc>
     <xhtml:link
                 rel="alternate"
+                hreflang="en-us"
+                href="https://vyorkin.org/about/"
+                />
+    <xhtml:link
+                rel="alternate"
                 hreflang="de-de"
                 href="https://vyorkin.org/de-de/about/"
                 />
@@ -264,28 +298,6 @@
                 rel="alternate"
                 hreflang="ru-ru"
                 href="https://vyorkin.org/ru-ru/about/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/about/"
-                />
-  </url><url>
-    <loc>https://vyorkin.org/series/</loc>
-    <xhtml:link
-                rel="alternate"
-                hreflang="ru-ru"
-                href="https://vyorkin.org/ru-ru/series/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="de-de"
-                href="https://vyorkin.org/de-de/series/"
-                />
-    <xhtml:link
-                rel="alternate"
-                hreflang="en"
-                href="https://vyorkin.org/series/"
                 />
   </url>
 </urlset>

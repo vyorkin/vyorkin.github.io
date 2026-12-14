@@ -20,41 +20,40 @@
     Link to heading
   
 
-In this post, we’ll dive into the mechanics of quantifiers and
-unification in theorem proving.
-
-  Meta-Variables
-  
-    
-    Link to heading
-  
-
-In the backward rules \(\forall L\) and \(\exists R\), the term \(t\) is left
-unspecified, meaning it can represent any expression. We will
-use special meta-variables like \(?a\), \(?b\), \(?c\), etc.,
-which act as placeholders for such terms. The backward rules
-will insert a fresh meta-variable, such as \(?b\), in place of \(t\)
-(term) in the subgoal.">
+This post continues from
+Part 1 and
+Part 2. In backward proof,
+the quantifier rules \((\forall L)\) and \((\exists R)\) need a term \(t\) whose
+value is not yet known when the rule is applied. We represent such an unknown
+term by a meta-variable and let unification determine it later. The rules
+\((\forall R)\) and \((\exists L)\) instead introduce a fresh parameter, and
+the provisos governing that parameter interact with unification through
+dependencies. This post introduces both mechanisms, shows where naive
+substitution goes wrong, and ends with the rules for legal instantiations.">
 <meta name="keywords" content="Vasiliy Yorkin">
 <meta name="fediverse:creator" content="" />
 
 
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Designing a Theorem Prover, Part 3">
-  <meta name="twitter:description" content="Quantifiers and Unification Link to heading In this post, we’ll dive into the mechanics of quantifiers and unification in theorem proving.
-Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists R\), the term \(t\) is left unspecified, meaning it can represent any expression. We will use special meta-variables like \(?a\), \(?b\), \(?c\), etc., which act as placeholders for such terms. The backward rules will insert a fresh meta-variable, such as \(?b\), in place of \(t\) (term) in the subgoal.">
+	<meta name="twitter:card" content="summary">
+	<meta name="twitter:title" content="Designing a Theorem Prover, Part 3">
+	<meta name="twitter:description" content="Quantifiers and Unification Link to heading This post continues from Part 1 and Part 2. In backward proof, the quantifier rules \((\forall L)\) and \((\exists R)\) need a term \(t\) whose value is not yet known when the rule is applied. We represent such an unknown term by a meta-variable and let unification determine it later. The rules \((\forall R)\) and \((\exists L)\) instead introduce a fresh parameter, and the provisos governing that parameter interact with unification through dependencies. This post introduces both mechanisms, shows where naive substitution goes wrong, and ends with the rules for legal instantiations.">
 
 <meta property="og:url" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-3/">
-  <meta property="og:site_name" content="transcendental kyberautism">
-  <meta property="og:title" content="Designing a Theorem Prover, Part 3">
-  <meta property="og:description" content="Quantifiers and Unification Link to heading In this post, we’ll dive into the mechanics of quantifiers and unification in theorem proving.
-Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists R\), the term \(t\) is left unspecified, meaning it can represent any expression. We will use special meta-variables like \(?a\), \(?b\), \(?c\), etc., which act as placeholders for such terms. The backward rules will insert a fresh meta-variable, such as \(?b\), in place of \(t\) (term) in the subgoal.">
-  <meta property="og:locale" content="en">
-  <meta property="og:type" content="article">
-    <meta property="article:section" content="posts">
-    <meta property="article:published_time" content="2024-09-29T20:19:00+07:00">
-    <meta property="article:modified_time" content="2024-09-29T20:19:00+07:00">
-    <meta property="article:tag" content="Folderol">
+	<meta property="og:site_name" content="transcendental kyberautism">
+	<meta property="og:title" content="Designing a Theorem Prover, Part 3">
+	<meta property="og:description" content="Quantifiers and Unification Link to heading This post continues from Part 1 and Part 2. In backward proof, the quantifier rules \((\forall L)\) and \((\exists R)\) need a term \(t\) whose value is not yet known when the rule is applied. We represent such an unknown term by a meta-variable and let unification determine it later. The rules \((\forall R)\) and \((\exists L)\) instead introduce a fresh parameter, and the provisos governing that parameter interact with unification through dependencies. This post introduces both mechanisms, shows where naive substitution goes wrong, and ends with the rules for legal instantiations.">
+	<meta property="og:locale" content="en_us">
+	<meta property="og:type" content="article">
+		<meta property="article:section" content="posts">
+		<meta property="article:published_time" content="2024-09-29T00:00:00+00:00">
+		<meta property="article:modified_time" content="2024-09-29T00:00:00+00:00">
+		<meta property="article:tag" content="Theorem-Provers">
+		<meta property="article:tag" content="Folderol">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-6/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-5/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/">
+			<meta property="og:see_also" content="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/">
 
 
 
@@ -69,25 +68,30 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
 
 
+
+
+
   
   
-  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.070807f22ed87a923883f1a61d2e227d67d923b7fa424ed9a2bf875f4949406e.css" integrity="sha256-BwgH8i7YepI4g/GmHS4ifWfZI7f6Qk7Zor&#43;HX0lJQG4=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/css/coder.min.a36d9aaf28a5db43cf2a3aaecc0fdb37c46d4a370462b8214fe715ee41a9ae90.css" integrity="sha256-o22aryil20PPKjquzA/bN8RtSjcEYrghT&#43;cV7kGprpA=" crossorigin="anonymous" media="screen" />
 
 
 
 
 
+  
   
     
     
-    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.a00e6364bacbc8266ad1cc81230774a1397198f8cfb7bcba29b7d6fcb54ce57f.css" integrity="sha256-oA5jZLrLyCZq0cyBIwd0oTlxmPjPt7y6KbfW/LVM5X8=" crossorigin="anonymous" media="screen" />
+    <link rel="stylesheet" href="https://vyorkin.org/css/coder-dark.min.ad48f476275974885bdc03d5251e3cdbe1678c54a63ff772376b0ed2adc468dd.css" integrity="sha256-rUj0didZdIhb3APVJR482&#43;FnjFSmP/dyN2sO0q3EaN0=" crossorigin="anonymous" media="screen" />
   
 
 
 
 
+
   
-  <link rel="stylesheet" href="https://vyorkin.org/custom.min.e79d44f53b0c4396d73bb2d809d0abbfb31a859a259ae12ed5d6c3a2af56d353.css" integrity="sha256-551E9TsMQ5bXO7LYCdCrv7MahZolmuEu1dbDoq9W01M=" crossorigin="anonymous" media="screen" />
+  <link rel="stylesheet" href="https://vyorkin.org/custom.min.3898a2bed8c3c397de9cb53ddfa58923e9411056f782d36e087e91df23fe7126.css" integrity="sha256-OJiivtjDw5fenLU936WJI&#43;lBEFb3gtNuCH6R3yP&#43;cSY=" crossorigin="anonymous" media="screen" />
 
 
 <link rel="icon" type="image/svg+xml" href="https://vyorkin.org/images/favicon.svg" sizes="any">
@@ -134,7 +138,7 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
     
     
       <input type="checkbox" id="menu-toggle" />
-      <label class="menu-button float-right" for="menu-toggle">
+      <label class="menu-button float-right" for="menu-toggle" aria-label="Toggle menu" role="button">
         <i class="fa-solid fa-bars fa-fw" aria-hidden="true"></i>
       </label>
       <ul class="navigation-list">
@@ -148,10 +152,16 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
               <a class="navigation-link " href="https://vyorkin.org/posts/">posts</a>
             </li>
           
+            <li class="navigation-item">
+              <a class="navigation-link " href="https://vyorkin.org/tags/">tags</a>
+            </li>
+          
         
         
           
           
+          
+            
           
             
               
@@ -163,8 +173,6 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
               <li class="navigation-item">
                 <a href="https://vyorkin.org/ru-ru/">ru</a>
               </li>
-            
-          
             
           
             
@@ -203,9 +211,16 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
             </span>
           </div>
           
-          
+          <div class="categories">
+  <i class="fa-solid fa-folder" aria-hidden="true"></i>
+    <a href="https://vyorkin.org/categories/formal-methods/">Formal-Methods</a></div>
+
           <div class="tags">
   <i class="fa-solid fa-tag" aria-hidden="true"></i>
+    <span class="tag">
+      <a href="https://vyorkin.org/tags/theorem-provers/">Theorem-Provers</a>
+    </span>
+      <span class="separator">•</span>
     <span class="tag">
       <a href="https://vyorkin.org/tags/folderol/">Folderol</a>
     </span></div>
@@ -215,6 +230,10 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
 
       <div class="post-content">
         
+        
+        
+          
+        
         <h2 id="quantifiers-and-unification">
   Quantifiers and Unification
   <a class="heading-link" href="#quantifiers-and-unification">
@@ -222,8 +241,16 @@ Meta-Variables Link to heading In the backward rules \(\forall L\) and \(\exists
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In this post, we’ll dive into the mechanics of quantifiers and
-unification in theorem proving.</p>
+<p>This post continues from
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-1/" >Part 1</a> and
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-2/" >Part 2</a>. In backward proof,
+the quantifier rules \((\forall L)\) and \((\exists R)\) need a term \(t\) whose
+value is not yet known when the rule is applied. We represent such an unknown
+term by a <strong>meta-variable</strong> and let unification determine it later. The rules
+\((\forall R)\) and \((\exists L)\) instead introduce a fresh <strong>parameter</strong>, and
+the provisos governing that parameter interact with unification through
+<strong>dependencies</strong>. This post introduces both mechanisms, shows where naive
+substitution goes wrong, and ends with the rules for legal instantiations.</p>
 <h2 id="meta-variables">
   Meta-Variables
   <a class="heading-link" href="#meta-variables">
@@ -231,12 +258,12 @@ unification in theorem proving.</p>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In the backward rules \(\forall L\) and \(\exists R\), the term \(t\) is left
-unspecified, meaning it can represent any expression. We will
-use special <strong><strong>meta-variables</strong></strong> like \(?a\), \(?b\), \(?c\), etc.,
-which act as placeholders for such terms. The backward rules
-will insert a fresh meta-variable, such as \(?b\), in place of \(t\)
-(term) in the subgoal.</p>
+<p>The backward rules \((\forall L)\) and \((\exists R)\) replace a quantified
+formula with an instance \(A[t/x]\), where the term \(t\) can be any term. At
+the moment we apply such a rule, we do not know which term the rest of the
+proof will need, so we insert a fresh <strong>meta-variable</strong> such as \(?a\), \(?b\),
+or \(?c\) in place of \(t\). A meta-variable is a placeholder for a term to be
+chosen later by unification.</p>
 <blockquote class="quote2 quote2-note no-quote">\(?a\), \(?b\), \(?c\) – meta-variables.
 </blockquote>
 
@@ -247,24 +274,35 @@ will insert a fresh meta-variable, such as \(?b\), in place of \(t\)
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>Folderol attempts to unify the left formula \(A_1\) and the right
-formula \(A_2\) for each new subgoal. Unification works by
-replacing the meta-variables in \(A_1\) and \(A_2\) to both sides such
-that both sides become identical, resulting in a single unified
-formula \(A\).</p>
-<p><strong><strong>Example 1</strong></strong></p>
-<p>\(A_1 := R(?a, f(x))\) <br />
-\(A_2 := R(g(?b), b)\)</p>
-<p>Both become: <br />
-\(A := R(g(f(x)), f(x))\) <br /></p>
-<p>By replacing: <br />
-\(?a \mapsto g(f(x))\) <br />
-\(?b \mapsto f(x)\)</p>
-<p><strong><strong>Example 2</strong></strong></p>
+<p>To close a goal, Folderol looks for a formula \(A_1\) on the left and a
+formula \(A_2\) on the right that can be made identical. With meta-variables
+involved, the two formulas are <strong>unified</strong>: we look for a substitution
+\(\sigma\) of meta-variables such that \(A_1\sigma = A_2\sigma\). When such a
+substitution exists, it is applied to the whole proof and the subgoal is
+closed as an axiom (a basic sequent). Folderol computes the most general
+unifier, so it does not commit to more than the proof requires.</p>
+<p>Unification can also fail, for example between formulas whose top function
+symbols differ. A separate occurs check rejects circular bindings such as
+\(?a \mapsto f(?a)\).</p>
+<p><strong>Example 1</strong></p>
+<p>\(A_1 := R(?a, ?b)\) <br />
+\(A_2 := R(g(?b), f(d))\)</p>
+<p>Both sides become: <br />
+\(A := R(g(f(d)), f(d))\) <br /></p>
+<p>via the substitution: <br />
+\(?a \mapsto g(f(d))\) <br />
+\(?b \mapsto f(d)\)</p>
+<p><strong>Example 2</strong></p>
 <p>\(A_1 := R(?a, f(?c))\) <br />
 \(A_2 := R(g(?d), ?b)\)</p>
-<p>Become: <br />
-\(A := R(g(?d), f(?c))\)</p>
+<p>The unified formula is: <br />
+\(A := R(g(?d), f(?c))\) <br /></p>
+<p>via the substitution: <br />
+\(?a \mapsto g(?d)\) <br />
+\(?b \mapsto f(?c)\)</p>
+<p>The result still contains the meta-variables \(?c\) and \(?d\): unification
+determines only what is needed to make the two formulas equal and does not
+force a ground instance.</p>
 <h2 id="parameters-and-quantifier-rules">
   Parameters and Quantifier Rules
   <a class="heading-link" href="#parameters-and-quantifier-rules">
@@ -272,35 +310,49 @@ formula \(A\).</p>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>We need to avoid <span class="underline">variable capture</span> during substitution, which occurs when a free variable unintentionally becomes bound. This can lead to invalid inferences, like:</p>
-<p>\(\displaystyle {\cfrac {\vdash \forall x. \exists y. y \neq x}{\vdash \exists y. y \neq y}}\quad (\forall R)\)</p>
-<p>When using the rule \(\forall R\), we say:
-<em>To prove \(\forall x. A(x)\), the formula \(A(x)\) must hold for any arbitrary \(x\)</em>.
-However, during substitution, if we choose \(x\) as the arbitrary term, <strong><strong>variable capture</strong></strong> occurs:</p>
+<p>Unification is a purely syntactic operation on terms. Quantifier rules add a
+second concern: a parameter introduced by \((\forall R)\) or \((\exists L)\) must
+remain fresh, and substituting a term under a quantifier must not capture a
+free variable. Variable capture occurs when a free variable unintentionally
+becomes bound.</p>
+<p>For example, consider the following invalid application of \((\forall R)\):</p>
+<p>\(\displaystyle {\cfrac {\vdash \exists y. y \neq y}{\vdash \forall x. \exists y. y \neq x}}\quad (\forall R,\ \text{invalid})\)</p>
+<p>In the formula \(\forall x. \exists y. y \neq x\) both \(x\) and \(y\) are bound.
+If we instantiate the rule with the variable \(y\) instead of a fresh
+parameter, the free \(y\) in the substituted term is captured by \(\exists y\),
+producing the subgoal \(\vdash \exists y. y \neq y\). That formula is false in
+every nonempty domain, so proving it would be unsound.</p>
+<p>To prevent this, we separate two kinds of symbols:</p>
 <ul>
-<li>In \(\forall x. \exists y. y \neq x\) variable \(y\) is free.</li>
-<li>Substituting \(x = y\) causes \(y \neq x\) to turn into \(y \neq y\).</li>
+<li><strong>parameters</strong> (\(a, b, c, \dots\)) are fresh constants introduced by
+\((\forall R)\) and \((\exists L)\) to stand for an arbitrary element; they are
+never substituted;</li>
+<li><strong>bound variables</strong> (\(x, y, z, \dots\)) occur under quantifiers inside
+formulas and are replaced by fresh parameters when a quantifier is stripped
+during proof search.</li>
 </ul>
-<p>And we end up \(\vdash \exists y. y \neq y\). This is clearly a
-contradiction, as \(y \neq y\) is always false. <br />
-To prevent this, we define two distinct sets: <span class="underline">parameters</span>
-(\(a, b, c, \dots\)) and <span class="underline">variables</span> (\(x, y, z, \dots\)). <br /></p>
-<blockquote class="quote2 quote2-note no-quote"><p>\(a, b, c, \dots\) – parameters <br />
-\(x, y, z, \dots\) – variables</p>
-<p><em><strong><strong>Parameters</strong></strong> remain unbound, while <strong><strong>variables</strong></strong> must always be bound</em>.</p>
+<blockquote class="quote2 quote2-note no-quote"><p>\(?a, ?b, ?c, \dots\) – meta-variables <br />
+\(a, b, c, \dots\) – parameters <br />
+\(x, y, z, \dots\) – bound variables</p>
+<p>Meta-variables are placeholders for terms to be determined by unification;
+parameters are fresh constants; bound variables are bound by quantifiers
+inside formulas.</p>
 </blockquote>
 
-<blockquote class="quote2 quote2-warning no-quote">When applying the \(\forall R\) or \(\exists L\) rule we should replace the
-bound variables like \(x\), \(y\), \(z\) with <em>fresh</em> parameters like
-\(a\), \(b\), \(c\).
+<blockquote class="quote2 quote2-warning no-quote">When applying \((\forall R)\) or \((\exists L)\), replace the bound variable
+with a <strong>fresh</strong> parameter: one that does not occur anywhere in the current
+proof.
 </blockquote>
 
-<p>Btw under this distinction subformula may not necessarily be a
-valid formula by itself. <br />
-For a example in \(\forall x. \exists y. y \neq x\), the subformula \(\exists y. y \neq x\) has variable \(x\) unbound. <br /></p>
-<p>When applying the rule \((\forall R)\) we replace the bound variable \(x\)
-with a fresh parameter, say \(a\), yielding the conclusion:
-\(\displaystyle \vdash \exists y. y \neq a\). But we&rsquo;ll soon see that it&rsquo;s more complicated than it appears&hellip;</p>
+<p>Under this distinction, a subformula is not necessarily a closed formula. In
+\(\forall x. \exists y. y \neq x\), the subformula \(\exists y. y \neq x\) has
+a free occurrence of \(x\); that is harmless in a sequent, where \(x\) is bound by
+the quantifier we are about to remove.</p>
+<p>Applying \((\forall R)\) to prove \(\vdash \forall x. \exists y. y \neq x\)
+replaces the bound variable \(x\) by a fresh parameter, say \(a\), and yields the
+subgoal \(\vdash \exists y. y \neq a\). The parameter is arbitrary, so a proof
+of the subgoal gives a proof of the original goal. The interaction between
+fresh parameters and meta-variables is more subtle than this example suggests.</p>
 <h2 id="enforcement-of-provisos-of-quantifier-rules">
   Enforcement of Provisos of Quantifier Rules
   <a class="heading-link" href="#enforcement-of-provisos-of-quantifier-rules">
@@ -308,56 +360,74 @@ with a fresh parameter, say \(a\), yielding the conclusion:
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>In this chapter Paulson uses the term &ldquo;Proviso&rdquo; a lot.</p>
-<blockquote class="quote2 quote2-question no-quote"><strong>Proviso</strong> is a statement in an agreement, saying that a
-particular thing must happen before another can.
+<p>Paulson uses the term <strong>proviso</strong> for the side conditions attached to a rule.</p>
+<blockquote class="quote2 quote2-note no-quote">A <strong>proviso</strong> is a condition that must hold before a rule may be applied.
 </blockquote>
 
-<p>When we&rsquo;re using quantifier rules, we have to be careful and
-make sure that we don&rsquo;t accidentally mess things up by reusing
-or misusing the variables. Even though we try to introduce fresh
-new variables each time we apply a rule, sometimes things get
-tricky. When we replace meta-variables, it might accidentally
-change the thing we&rsquo;re trying to prove.</p>
-<blockquote class="quote2 quote2-warning no-quote">The danger of instantiation of meta-variables is that it can change the conclusion.
+<p>For the quantifier rules, the crucial proviso is that the parameter
+introduced by \((\forall R)\) or \((\exists L)\) must not occur in the conclusion
+of the rule or in the surrounding context. We try to ensure this by choosing a
+fresh parameter each time we apply a rule, but a later instantiation of a
+meta-variable can still invalidate an earlier application.</p>
+<blockquote class="quote2 quote2-warning no-quote">Instantiating a meta-variable can introduce a parameter into a formula where
+a rule required that parameter to stay fresh—and so invalidate the inference.
 </blockquote>
 
-<p>Let&rsquo;s consider the following formula: <br />
-\(\displaystyle \forall x. R(x, x) \vdash \exists y. \forall x. R(x, y)\)</p>
-<p>To see why it is not valid think of \(R\) as some kind of
-<span class="underline">relation</span>. For example, let \(R(x, y)\) mean \(x = y\). <br />
-Why it is not valid? If \(R(x, y)\) means \(x\) equals \(y\), then you can&rsquo;t make that work for all \(x\) and one \(y\). That&rsquo;s like saying everyone is equal to the same person, which doesn&rsquo;t make sense.</p>
-<p>A derivation using meta-variables (and deleting some quantifiers
-for a better readability) might look like:</p>
+<p>Consider the sequent</p>
+<p>\(\displaystyle \forall x. R(x, x) \vdash \exists y. \forall x. R(x, y)\)</p>
+<p>It is not valid. Take \(R\) to be equality on a two-element domain \(\{0, 1\}\):
+the premise \(\forall x. x = x\) is true, while the conclusion
+\(\exists y. \forall x. x = y\) would say that a single element is equal to
+both elements, which is false.</p>
+<p>A backward derivation using meta-variables (with some quantifiers omitted for
+readability) might look like this:</p>
 <p>\(\displaystyle {\cfrac {\cfrac {\cfrac {R(?c, ?c) \vdash R(b, ?a)}{\forall x. R(x, x) \vdash R(b, ?a)} \quad (\forall L)}{\forall x. R(x, x) \vdash \forall x. R(x, ?a)} \quad (\forall R)}{\forall x. R(x, x) \vdash \exists y. \forall x. R(x, y)} \quad (\exists R)}\)</p>
-<blockquote class="quote2 quote2-note no-quote">When applying rules \((\forall L)\) and \((\exists R)\) we replace terms \(t\)
-with meta-variables \(?a\), \(?b\), \(?c\). <br />
-When applying rules \((\forall R)\) and \((\exists L)\) we replace variables \(x\), \(y\), \(z\) with parameters \(a\), \(b\), \(c\).
+<p>In these trees the goal is at the bottom and a subgoal is above the line;
+each rule is read from bottom to top.</p>
+<blockquote class="quote2 quote2-note no-quote">When applying \((\forall L)\) or \((\exists R)\), we replace the term \(t\) with a
+meta-variable \(?a\), \(?b\), or \(?c\). <br />
+When applying \((\forall R)\) or \((\exists L)\), we replace a bound variable
+\(x\), \(y\), or \(z\) with a fresh parameter \(a\), \(b\), or \(c\).
 </blockquote>
 
-<p>From the first sight it may seem like replacing \(?c\) and \(?a\) by \(b\) completes the proof:
-\(\displaystyle R(b, b) \vdash R(b, b)\)</p>
-<p>However, this introduces a <em>circularity</em>: assigning \(b\) to \(?a\)
-means that \(b\) appears in the conclusion of the rule \((\forall R)\),
-which violates the proviso that \(b\) must not appear in the
-conclusion \(R(b, ?a)\). <br />
-Hence the second inference is a nonsense:
-\(\displaystyle \cfrac {R(b, b) \vdash R(b, b)}{\forall x. R(x, x) \vdash R(b, ?a)}\)</p>
-<p>We&rsquo;re using meta-variables as placeholders so we could swap them out later. If we&rsquo;re not careful, when we swap out these placeholders, we might accidentally create a loop — where the thing we&rsquo;re trying to avoid ends up in the conclusion anyway.</p>
-<p>To address this issue, we introduce the concept of <em>dependency</em>. If a parameter \(b\) depends on a meta-variable \(?a\), we write this as \(b[?a]\). This means that \(b\) must be distinct from any parameters in terms substituted for \(?a\).</p>
-<p>Variable \(?a\) is unifiable with term \(t\) only if \(?a\) does not occur in \(t\). If a parameter \(b\) depends on a meta-variable \(?a\), we write this as \(b[?a]\). Assigning \(b[?a]\) to \(?a\) creates a clear loop. If some term \(t\) includes \(b[?a]\), the system will see that \(?a\) depends on itself, the occurs check will prevent this circularity. The assignment \(?a \mapsto t\), which would cause \(b\) to show up in the conclusion, isn&rsquo;t allowed.</p>
-<blockquote class="quote2 quote2-note no-quote">To apply \((\exists L)\) or \((\forall R)\) we choose a fresh parameter \(b\) that
-depends on all meta-variables in the goal, say \(?a_1, \dots, ?a_n\).
-The emphasize the dependency we write \(b[?a_1, \dots, ?a_n]\).
+<p>At first sight, instantiating \(?c \mapsto b\) and \(?a \mapsto b\) seems to close
+the leaf: the subgoal \(R(?c, ?c) \vdash R(b, ?a)\) becomes the axiom
+\(R(b, b) \vdash R(b, b)\). But the step labelled \((\forall R)\) introduced the
+parameter \(b\) for the right-hand \(\forall x\). Its proviso requires \(b\) not to
+occur in the conclusion of that rule, \(\forall x. R(x, ?a)\), nor in the
+surrounding context. Substituting \(?a \mapsto b\) puts \(b\) in that conclusion,
+violating the proviso. The invalid step, with the substitution already
+applied, is:</p>
+<p>\(\displaystyle {\cfrac {\cfrac {R(b, b) \vdash R(b, b)}{\forall x. R(x, x) \vdash R(b, b)} \quad (\forall L)}{\forall x. R(x, x) \vdash \forall x. R(x, b)} \quad (\forall R,\ \text{invalid})}\)</p>
+<p>Hence the instantiation is forbidden, and the sequent has no proof.</p>
+<p>To enforce provisos during unification, Folderol records <strong>dependencies</strong>.
+When \((\forall R)\) or \((\exists L)\) introduces a fresh parameter \(b\) in a
+goal containing meta-variables \(?a_1, \dots, ?a_n\), we write
+\(b[?a_1, \dots, ?a_n]\). The annotation records that \(b\) must stay distinct
+from any parameter in a term later substituted for these meta-variables.</p>
+<blockquote class="quote2 quote2-note no-quote">To apply \((\forall R)\) or \((\exists L)\), choose a fresh parameter \(b\) and let
+it depend on all meta-variables occurring directly in the current goal, say
+\(?a_1, \dots, ?a_n\). To emphasize the dependency, we write
+\(b[?a_1, \dots, ?a_n]\).
 </blockquote>
 
-<p>For comparison here is an example of a valid sequent:</p>
+<p>A substitution \(?a \mapsto t\) is therefore allowed only if:</p>
+<ol>
+<li>\(?a\) does not occur in \(t\) (the <strong>occurs check</strong>; otherwise
+\(?a \mapsto f(?a)\) would create an infinite term);</li>
+<li>no parameter occurring in \(t\) depends on \(?a\) (the <strong>dependency check</strong>;
+otherwise \(?a \mapsto b\) with \(b[?a]\) would put \(b\) where the proviso
+requires it to stay fresh).</li>
+</ol>
+<p>For comparison, here is a valid sequent:</p>
 <p>\(\displaystyle \forall x. R(x, x) \vdash \forall x. \exists y. R(x, y)\)</p>
-<p>The derivation tree looks like this:</p>
+<p>Its backward derivation is:</p>
 <p>\(\displaystyle {\cfrac {\cfrac {\cfrac {R(?c, ?c) \vdash R(a, ?b)}{\forall x. R(x, x) \vdash R(a, ?b)} \quad (\forall L)}{\forall x. R(x, x) \vdash \exists y. R(a, y)} \quad (\exists R)}{\forall x. R(x, x) \vdash \forall x. \exists y. R(x, y)} \quad (\forall R)}\)</p>
-<p>Here the parameter \(a\) does not depend on meta-variables \(?b\)
-and \(?c\) since these <strong>appear above</strong> it. <br />
-By assigning \(?c \mapsto a\) and \(?b \mapsto a\), we get a valid proof:</p>
+<p>The outer \((\forall R)\) is applied first and introduces the parameter \(a\).
+At that moment the goal contains no meta-variables, so \(a\) has no
+dependencies. The meta-variables \(?b\) and \(?c\) appear only later, in the
+subgoals. Substituting \(?c \mapsto a\) and \(?b \mapsto a\) closes the leaf with
+the axiom \(R(a, a) \vdash R(a, a)\):</p>
 <p>\(\displaystyle {\cfrac {\cfrac {\cfrac {R(a, a) \vdash R(a, a)}{\forall x. R(x, x) \vdash R(a, a)} \quad (\forall L)}{\forall x. R(x, x) \vdash \exists y. R(a, y)} \quad (\exists R)}{\forall x. R(x, x) \vdash \forall x. \exists y. R(x, y)} \quad (\forall R)}\)</p>
 <h2 id="no-second-order-dependence">
   No Second-Order Dependence
@@ -366,11 +436,28 @@ By assigning \(?c \mapsto a\) and \(?b \mapsto a\), we get a valid proof:</p>
     <span class="sr-only">Link to heading</span>
   </a>
 </h2>
-<p>Let&rsquo;s start with an example:</p>
+<p>Dependencies are not transitive. A parameter depends only on the
+meta-variables that occur directly in the current goal when the parameter is
+introduced; it does not inherit dependencies from other parameters that
+already depend on meta-variables. The following example shows why this
+matters.</p>
 <p>\(\displaystyle {\cfrac {\cfrac {\vdash P(?a, b[?a]) \quad \cfrac {\vdash Q(b[?a], c)}{\vdash \forall y. Q(b[?a], y)} \quad (\forall R)}{\vdash P(?a, b[?a]) \land (\forall y. Q(b[?a], y))} \quad (\land R)}{\vdash \forall x. P(?a, x) \land (\forall y. Q(x, y))} \quad (\forall R)}\)</p>
-<p>Even though \(b[?a]\) depends on \(?a\), it doesn&rsquo;t mean that \(?a\) should directly appear in the proof.
-In the derivation tree above, the formula \(\forall y.\, Q(b[?a], y)\) shows that \(b\) depends on \(?a\), but we don’t see \(?a\) in the formula itself. The dependency is there, but it’s just not always explicit.</p>
-<p>We can do \(?a \mapsto c\) without breaking any rules. As long as \(c\) isn&rsquo;t present the conclusion we shouldn&rsquo;t make \(c\) depend on \(?a\).</p>
+<p>The outer \((\forall R)\) introduces \(b\) in a goal that mentions \(?a\)
+directly, so \(b\) is recorded as \(b[?a]\). The inner \((\forall R)\) acts on the
+right branch \(\vdash \forall y. Q(b[?a], y)\). Although the parameter \(b\)
+carries the annotation \([?a]\), the meta-variable \(?a\) does not occur as a
+term in this branch: it appears only in the dependency list of \(b\).
+Therefore \(c\) is introduced without a dependency, not as \(c[?a]\).</p>
+<p>The distinction matters. Because \(c\) does not depend on \(?a\), the
+substitution \(?a \mapsto c\) is legal. If we had propagated the dependency
+from \(b[?a]\) to \(c\), the dependency check would have rejected this
+substitution. Conversely, \(?a \mapsto b\) remains forbidden, since \(b\) itself
+depends on \(?a\).</p>
+<p>The reason for the rule is that a new parameter \(c\) must depend on \(?a\) only
+when \(?a\) occurs directly in the rule&rsquo;s conclusion: otherwise instantiating
+\(?a \mapsto c\) could put \(c\) into that conclusion and violate the proviso.
+Here \(?a\) is hidden inside \(b\)&rsquo;s dependency annotation, not present as a
+term, so \(?a \mapsto c\) causes no such violation.</p>
 <h2 id="summary">
   Summary
   <a class="heading-link" href="#summary">
@@ -379,20 +466,26 @@ In the derivation tree above, the formula \(\forall y.\, Q(b[?a], y)\) shows tha
   </a>
 </h2>
 <ul>
-<li>
-<p>When using these rules, choose a new parameter that hasn’t been used anywhere else in the proof. This new parameter should depend on all the meta-variables in the conclusion.</p>
-</li>
-<li>
-<p>We can only replace \(?a\) with \(t\) if \(t\) doesn’t depend on \(?a\). This way, every parameter \(b\) in \(t\) also doesn’t depend on \(?a\), which keeps the rule’s conditions intact.</p>
-</li>
-<li>
-<p>To replace \(?a\) with \(t\), change every instance of \(?a\) to \(t\) in the proof. Also, change any parameter that depends on \(?a\) to depend on the meta-variables in \(t\).</p>
-</li>
+<li>When applying \((\forall R)\) or \((\exists L)\), choose a fresh parameter \(a\)
+that does not occur anywhere in the current proof, and record it as
+\(a[?b_1, \dots, ?b_n]\), where \(?b_1, \dots, ?b_n\) are the meta-variables
+occurring directly in the current goal. Do not propagate dependencies from
+other parameters.</li>
+<li>A substitution \(?b \mapsto t\) is legal only if \(?b\) does not occur in \(t\)
+and no parameter occurring in \(t\) depends on \(?b\).</li>
+<li>Applying a substitution replaces every occurrence of \(?b\) by \(t\) throughout
+the proof. In addition, for each parameter whose dependency list contains
+\(?b\), remove \(?b\) and add all meta-variables occurring in \(t\).</li>
+<li>Dependencies are not transitive: the annotation \(b[?a]\) does not make a
+later parameter \(c\) depend on \(?a\).</li>
 </ul>
-<p>Even though we don’t need to separate meta-variables from parameters logically, doing so helps us and Folderol know which variables can be substituted.</p>
-<p>Alright, now that we have a solid foundation in the next post
-we&rsquo;ll start translating these theoretical concepts into
-implementation. Stay tuned!</p>
+<p>Meta-variables, parameters, and bound variables are all terms to the
+implementation, but keeping them separate tells Folderol which terms may be
+instantiated and which must remain fixed. In
+<a href="https://vyorkin.org/posts/designing-a-theorem-prover-part-4/" >Part 4</a> we start translating
+these ideas into OCaml, beginning with the representation of terms and
+formulas. There, meta-variables will be called simply variables and
+represented by <code>Var</code>.</p>
 
         
       </div>
@@ -400,6 +493,14 @@ implementation. Stay tuned!</p>
 
       <footer>
         
+
+<section class="see-also">
+  
+    
+    
+    
+  
+</section>
 
 
         
@@ -455,11 +556,6 @@ implementation. Stay tuned!</p>
   <script src="https://vyorkin.org/js/coder.min.6ae284be93d2d19dad1f02b0039508d9aab3180a12a06dcc71b0b0ef7825a317.js" integrity="sha256-auKEvpPS0Z2tHwKwA5UI2aqzGAoSoG3McbCw73gloxc="></script>
   
 
-  
-  
-  
-  <script src="https://vyorkin.org/custom.min.e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855.js" integrity="sha256-47DEQpj8HBSa&#43;/TImW&#43;5JCeuQeRkm5NMpJWZG3hSuFU="></script>
-  
   
 
   

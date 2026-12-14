@@ -433,7 +433,7 @@ is enough.</p>
   </a>
 </h2>
 <p>In this post we replaced the inline tests with Alcotest, looked at why Folderol restricts unification to atomic formulas, and saw how the occurs check and delayed substitutions fit together. After a successful unification, the environment is applied to the whole proof through <code>inst_term</code> and <code>inst_formula</code>, producing a proof with all meta-variables instantiated.</p>
-<p>Next we&rsquo;ll move on to the inference rules, where these pieces are used to reduce goals.</p>
+<p>The full implementation — including the inference rules, proof search, parser, and REPL — lives in the <a href="https://github.com/vyorkin/folderol"  class="external-link" target="_blank" rel="noopener">folderol repository</a>. This part closes the series: the original goal of writing a minimal theorem prover and understanding its foundations is complete at this stage, so I no longer see a reason to continue the series.</p>
 
         
       </div>
